@@ -1,3 +1,4 @@
+/* [수정] 깨진 선택자 '-' -> '*' 복구 */
 * {
   box-sizing: border-box;
 }
@@ -13,6 +14,8 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  /* 하단 플로팅 상담 버튼이 콘텐츠를 가리지 않도록 여유 공간 확보 */
+  padding-bottom: 5.5rem;
 }
 
 /* 상단 내비게이션 헤더 */
@@ -334,6 +337,9 @@ body {
 
 .gradcam-frame {
   position: relative;
+  /* 히트맵 오버레이가 외부 카드/상담창 위로 뚫고 나오지 않도록 스택 컨텍스트 격리 */
+  isolation: isolate;
+  z-index: 1;
   width: 280px;
   height: 280px;
   margin: 0 auto;
@@ -433,7 +439,8 @@ body {
   position: fixed;
   right: 1.5rem;
   bottom: 1.5rem;
-  z-index: 900;
+  /* 히트맵 등 본문 요소보다 항상 위에 오되 모달(1000)보다는 아래 유지 */
+  z-index: 950;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -445,6 +452,8 @@ body {
   max-width: 100%;
   max-height: calc(100vh - 8rem);
   overflow-y: auto;
+  /* 스크롤 시 뒤쪽 히트맵/본문이 비치지 않도록 불투명 배경 고정 */
+  background: #ffffff;
   border-radius: 16px;
   box-shadow: 0 14px 36px rgba(15, 23, 42, 0.22);
 }
@@ -452,8 +461,8 @@ body {
 @media (min-width: 1440px) {
   .main-grid,
   .report-bottom-wrap {
-    margin-left: auto;
-    margin-right: 400px;
+    margin-left: auto !important;
+    margin-right: 400px !important;
   }
 }
 
@@ -472,6 +481,7 @@ body {
 }
 
 @media print {
+  /* [수정] 깨진 선택자 '-' -> '*' 복구 */
   * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;

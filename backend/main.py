@@ -1,9 +1,11 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
 import io
 import json
 import os
+import re
 import uuid
 import secrets
+from typing import Optional
 from pydantic import BaseModel
 from PIL import Image
 from dotenv import load_dotenv
@@ -11,16 +13,13 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Upload
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 import redis
+from sqlalchemy import Boolean
 from sqlalchemy.orm import Session
 from fastapi.staticfiles import StaticFiles
-from backend import models
+from backend import models, auth
 from backend.database import Base, SessionLocal, engine, get_db
 # router.py의 약물명 정규화 함수 재사용 + 중복 설정 정리
 from backend.router import router as predict_router, normalize_medication_names
-from sqlalchemy import Boolean
-from backend import auth
-import re
-from datetime import date
 
 load_dotenv()
 
@@ -193,6 +192,120 @@ async def create_skin_record(
     }
 
 
+class AsyncAnalyzeRequest(BaseModel):
+    user_id: int = 1
+    body_part: str
+    symptoms: list[str] = []
+    itch_score: int = 0
+    pain_score: int = 0
+    current_medications: list[str] = []
+    allergies: list[str] = []
+    underlying_conditions: list[str] = []
+    clinical_note: str = ""
+    image_filename: Optional[str] = None
+
+
+# [추가] 프론트엔드 전용 병변 이미지 선업로드 엔드포인트
+@app.post("/api/v1/uploads/lesion-image")
+async def upload_lesion_image(file: UploadFile = File(...)):
+    raw_bytes = await file.read()
+    saved_filename = f"{uuid.uuid4()}.jpg"
+    saved_path = os.path.join(UPLOAD_DIR, saved_filename)
+    clean_img = Image.open(io.BytesIO(raw_bytes)).convert("RGB")
+    clean_img.save(saved_path, format="JPEG")
+    return {
+        "success": True,
+        "filename": saved_filename,
+        "image_url": f"/uploads/{saved_filename}",
+    }
+
+
+# [추가] 프론트엔드 JSON 문진 요청을 받아 MySQL 저장 및 Redis 분석 큐에 등록
+@app.post("/api/v1/analyze/async", status_code=202)
+async def create_async_analysis(payload: AsyncAnalyzeRequest, db: Session = Depends(get_db)):
+    user = db.query(models.User).filter(models.User.user_id == payload.user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="존재하지 않는 사용자입니다.")
+
+    if payload.image_filename:
+        safe_name = os.path.basename(payload.image_filename)
+        saved_path = os.path.join(UPLOAD_DIR, safe_name)
+    else:
+        saved_path = "uploads/sample_lesion.jpg"
+
+    symptom_list = [s.strip() for s in payload.symptoms if s.strip()] or ["국소 발진"]
+    raw_med_list = [m.strip() for m in payload.current_medications if m.strip()]
+    med_list = normalize_medication_names(raw_med_list)
+
+    memo_parts = []
+    if payload.clinical_note.strip():
+        memo_parts.append(payload.clinical_note.strip())
+    if payload.allergies:
+        memo_parts.append(f"알레르기: {', '.join(payload.allergies)}")
+    if payload.underlying_conditions:
+        memo_parts.append(f"기저질환/특수상태: {', '.join(payload.underlying_conditions)}")
+    combined_memo = " | ".join(memo_parts)
+
+    new_record = models.SkinRecord(
+        user_id=payload.user_id,
+        body_part=payload.body_part.upper(),
+        symptoms_morphology=symptom_list,
+        itch_score=payload.itch_score,
+        pain_score=payload.pain_score,
+        user_memo=combined_memo,
+        current_medications=med_list,
+    )
+    db.add(new_record)
+    db.flush()
+
+    new_image = models.LesionImage(
+        record_id=new_record.record_id,
+        original_image_url=saved_path,
+        image_type="SMARTPHONE",
+    )
+    db.add(new_image)
+
+    task_id = str(uuid.uuid4())
+    new_task = models.AnalysisTask(
+        task_id=task_id,
+        record_id=new_record.record_id,
+        status="PENDING",
+        progress_percent=10,
+    )
+    db.add(new_task)
+    db.commit()
+
+    redis_client.hset(
+        f"task:{task_id}",
+        mapping={
+            "status": "PENDING",
+            "progress": "10",
+            "message": "MySQL 저장 완료 및 AI 분석 대기열 등록됨",
+        },
+    )
+
+    task_payload = {
+        "task_id": task_id,
+        "record_id": new_record.record_id,
+        "user_id": payload.user_id,
+        "body_part": payload.body_part.upper(),
+        "symptoms": symptom_list,
+        "current_medications": med_list,
+        "allergies": payload.allergies,
+        "underlying_conditions": payload.underlying_conditions,
+        "image_path": saved_path,
+    }
+    redis_client.lpush(QUEUE_NAME, json.dumps(task_payload, ensure_ascii=False))
+
+    return {
+        "success": True,
+        "record_id": new_record.record_id,
+        "task_id": task_id,
+        "status": "PENDING",
+        "message": "진료 기록 저장 및 AI 분석 작업이 접수되었습니다.",
+    }
+
+
 # 5. 작업 상태 실시간 조회 (Redis 우선 조회 후 MySQL 백업)
 @app.get("/api/v1/tasks/{task_id}")
 def get_task_status(task_id: str, db: Session = Depends(get_db)):
@@ -267,6 +380,7 @@ def get_analysis_report(task_id: str, db: Session = Depends(get_db)):
             "retrieved_sources": guide.retrieved_sources,
         },
     }
+
 
 class ScheduleCreate(BaseModel):
     user_id: int = 1

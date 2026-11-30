@@ -33,34 +33,18 @@ const QUICK_MED_CHIPS = [
   "비판텐연고",
 ];
 
-export default function App() {
-  const [nowText, setNowText] = useState(() =>
-    new Date().toLocaleString("ko-KR", {
-      month: "2-digit",
-      day: "2-digit",
-      weekday: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    })
-  );
+// 다빈도 피부 증상 원클릭 빠른 추가 칩
+const QUICK_SYMPTOM_CHIPS = [
+  "가려움",
+  "붉어짐(홍반)",
+  "각질·건조",
+  "물집·수포",
+  "진물",
+  "따가움·화끈거림",
+];
 
-  useEffect(() => {
-    const clockTimer = setInterval(() => {
-      setNowText(
-        new Date().toLocaleString("ko-KR", {
-          month: "2-digit",
-          day: "2-digit",
-          weekday: "short",
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit",
-        })
-      );
-    }, 1000);
-    return () => clearInterval(clockTimer);
-  }, []);
-  
+export default function App() {
+
   // 인증 및 사용자 상태
   const [currentUser, setCurrentUser] = useState(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -77,13 +61,14 @@ export default function App() {
 
   // 1. 문진 및 이미지 입력 상태
   const [bodyPart, setBodyPart] = useState("TRUNK");
-  const [symptoms, setSymptoms] = useState("광범위 수포, 진물, 고열, 심한 화끈거림");
-  const [itchScore, setItchScore] = useState(6);
-  const [painScore, setPainScore] = useState(2);
-  const [medications, setMedications] = useState("더모베이트연고0.05%, 에바스텔정10mg");
+  const [symptoms, setSymptoms] = useState("");
+  const [itchScore, setItchScore] = useState(0);
+  const [painScore, setPainScore] = useState(0);
+  const [medications, setMedications] = useState("");
   const [selectedAllergies, setSelectedAllergies] = useState([]);
   const [selectedConditions, setSelectedConditions] = useState([]);
   const [clinicalNote, setClinicalNote] = useState("");
+  // [수정] 중복 선언 제거 (기존 87행·247행 두 곳의 useState(false)를 하나로 통합)
   const [showExtraIntake, setShowExtraIntake] = useState(false);
 
   // 이미지 업로드 & Grad-CAM 투명도
@@ -102,168 +87,30 @@ export default function App() {
   const [report, setReport] = useState(null);
 
   // 가족 공유 링크 상태
-  const [shareLinkInfo, setShareLinkInfo] = useState(null);
+ const [shareLinkInfo, setShareLinkInfo] = useState(null);
+  const [sharedCaregiverView, setSharedCaregiverView] = useState(null);
 
-  // 복약 스케줄러 & 음성 알림 상태
+  useEffect(() => {
+    const shareToken = new URLSearchParams(window.location.search).get("share");
+    if (!shareToken) return;
+    fetch(`${API_BASE}/api/v1/share/${shareToken}`)
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "공유 링크 조회 실패");
+        setSharedCaregiverView(data);
+      })
+      .catch((err) => alert(err.message));
+  }, []);
+
+  // 복약 스케줄러 & 알림 상태
   const [schedules, setSchedules] = useState([]);
-  const [schedDrug, setSchedDrug] = useState("리도멕스크림0.15%");
-  const [schedNote, setSchedNote] = useState("보습제 15분 후 환부에 2.5 FTU 도포");
-  const [schedTime, setSchedTime] = useState("21:00");
-  const [alertBanner, setAlertBanner] = useState(null);
-  const [ttsEnabled, setTtsEnabled] = useState(true);
-  const [quickAddedDrug, setQuickAddedDrug] = useState("");
-  // 사후 관리(Aftercare) 도포·복약 체크리스트 & 경과 메모 상태
-  const [aftercareChecks, setAftercareChecks] = useState({
-    morningApply: false,
-    eveningApply: false,
-    moisturizerGap: false,
-    itchImproved: false,
-  });
-  const [aftercareNote, setAftercareNote] = useState("");
-
-  const toggleAftercareCheck = (key) => {
-    setAftercareChecks((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
-
-  const completedCheckCount = Object.values(aftercareChecks).filter(Boolean).length;
-  // 
-
-  const pollTimerRef = useRef(null);
-  const lastTriggeredRef = useRef("");
-
-  const toggleSelection = (setList, id) => {
-    setList((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
-  };
-
-  // 다빈도 처방약 빠른 추가 칩 로직
-  const QUICK_MEDICATION_CHIPS = [
-    "더모베이트연고0.05%",
-    "리도멕스크림0.15%",
-    "에바스텔정10mg",
-    "비판텐연고",
-  ];
-
-  const handleToggleQuickMedication = (drugName) => {
-    const currentList = medications
-      .split(",")
-      .map((item) => item.trim())
-      .filter(Boolean);
-
-    if (currentList.includes(drugName)) {
-      setMedications(currentList.filter((item) => item !== drugName).join(", "));
-    } else {
-      setMedications([...currentList, drugName].join(", "));
-    }
-  };
-  // 
-// 다빈도 피부 자각 증상 빠른 선택/해제 로직
-  const QUICK_SYMPTOM_CHIPS = [
-    "홍반(붉어짐)",
-    "각질·인설",
-    "심한 가려움",
-    "진물·수포",
-    "따가움·열감",
-  ];
-
-  const handleToggleQuickSymptom = (symptomLabel) => {
-    const currentList = symptoms
-      .split(",")
-      .map((item) => item.trim())
-      .filter(Boolean);
-
-    if (currentList.includes(symptomLabel)) {
-      setSymptoms(currentList.filter((item) => item !== symptomLabel).join(", "));
-    } else {
-      setSymptoms([...currentList, symptomLabel].join(", "));
-    }
-  };
-  //
-
-  // 병변 발생 부위별 피부 민감도 · 흡수율 실시간 안내 데이터
-  const BODY_PART_SENSITIVITY_INFO = {
-    FACE: {
-      level: "고위험 민감 부위",
-      bg: "#fef2f2",
-      border: "#fecaca",
-      color: "#b91c1c",
-      icon: "⚠️",
-      text: "안면부: 피부 각질층이 매우 얇아 약물 흡수율이 높음 (고강도 스테로이드 금기 · 약한 등급 권장)",
-    },
-    NECK: {
-      level: "민감 접힘 부위",
-      bg: "#fffbeb",
-      border: "#fde68a",
-      color: "#b45309",
-      icon: "⚡",
-      text: "경부(목): 피부가 얇고 마찰이 잦아 자극 및 위축 위험이 높음 (단기·소량 도포 권장)",
-    },
-    ARM: {
-      level: "중등도 · 접힘 주의",
-      bg: "#eff6ff",
-      border: "#bfdbfe",
-      color: "#1d4ed8",
-      icon: "ℹ️",
-      text: "상지(팔): 일반 부위는 표준 흡수를 보이나, 팔꿈치 안쪽 접히는 부위는 흡수율 증가 주의",
-    },
-    HANDS_FEET: {
-      level: "각질층 두꺼운 부위",
-      bg: "#f0fdf4",
-      border: "#bbf7d0",
-      color: "#15803d",
-      icon: "🛡️",
-      text: "수족부(손·발): 각질층이 두꺼워 약물 투과율이 낮음 (충분한 보습 후 정량 도포 필요)",
-    },
-    TRUNK: {
-      level: "표준 흡수 부위",
-      bg: "#f8fafc",
-      border: "#cbd5e1",
-      color: "#334155",
-      icon: "✅",
-      text: "체간(몸통): 표준 약물 흡수율을 보이는 부위 (권장 FTU 정량 기준 준수)",
-    },
-    LEG: {
-      level: "표준 · 건조 주의",
-      bg: "#f8fafc",
-      border: "#cbd5e1",
-      color: "#334155",
-      icon: "✅",
-      text: "하지(다리): 피부가 건조해지기 쉬운 부위 (세안·샤워 후 3분 이내 보습 병행 권장)",
-    },
-  };
-  //
-
-  const handleApplySampleCase = (sample) => {
-    setBodyPart(sample.bodyPart);
-    setSymptoms(sample.symptoms);
-    setItchScore(sample.itchScore);
-    setPainScore(sample.painScore);
-    setMedications(sample.medications);
-    setUserMemo(sample.userMemo);
-    setSelectedAllergies(sample.allergies);
-    setSelectedConditions(sample.conditions);
-  };
-
-  const [onsetDuration, setOnsetDuration] = useState("1주 이내 (급성 발병 · 연고 미사용)");
-  const [showExtraIntake, setShowExtraIntake] = useState(false);
+  const [newAlarmDrug, setNewAlarmDrug] = useState("리도멕스크림0.15%");
+  const [newAlarmNote, setNewAlarmNote] = useState("보습제 15분 후 환부에 2.5 FTU 도포");
+  const [newAlarmTime, setNewAlarmTime] = useState("21:00");
+  const [activeAlertBanner, setActiveAlertBanner] = useState(null);
   const [showScheduler, setShowScheduler] = useState(false);
-  const [isChatOpen, setIsChatOpen] = useState(false);
 
-  const handleResetPatientForm = () => {
-    setBodyPart("FACE");
-    setOnsetDuration("1주 이내 (급성 발병 · 연고 미사용)");
-    setSymptoms("");
-    setItchScore(5);
-    setPainScore(0);
-    setMedications("");
-    setUserMemo("");
-    setSelectedAllergies([]);
-    setSelectedConditions([]);
-    setImageFile(null);
-    setPreviewUrl("");
-    setOcrResultText("");
-    setTaskStatus(null);
-    setReport(null);
-  };
+  const triggeredMinuteRef = useRef("");
 
   // 로그인 세션 복원
   useEffect(() => {
@@ -332,7 +179,6 @@ export default function App() {
         const target = matched[0];
         const msg = `⏰ [${currentHHMM}] ${target.drug_name} 복약·도포 시간입니다! (${target.dosage_note})`;
         setActiveAlertBanner(msg);
-        speakKoreanText(`${target.drug_name} 복약 및 도포 시간입니다. ${target.dosage_note}`);
         if ("Notification" in window && Notification.permission === "granted") {
           new Notification("MediGuide AI 복약·도포 알림", { body: msg });
         }
@@ -373,6 +219,7 @@ export default function App() {
         const statusRes = await fetch(`${API_BASE}/api/v1/tasks/${currentTaskId}`);
         if (!statusRes.ok) return;
         const st = await statusRes.json();
+        if (!st || !st.status) return;
         setTaskStatus(st);
 
         if (st.status === "COMPLETED") {
@@ -383,7 +230,7 @@ export default function App() {
             const repData = await repRes.json();
             setReport(repData);
           }
-        } else if (st.status === "FAILED") {
+       } else if (st.status === "FAILED" || st.status === "LOW_CONFIDENCE") {
           clearInterval(interval);
           setIsSubmitting(false);
         }
@@ -563,19 +410,46 @@ export default function App() {
     }
   };
 
+  // [추가] 주요 증상 원클릭 빠른 추가 칩 핸들러
+  const handleQuickAddSymptomChip = (symptomName) => {
+    const currentList = symptoms
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (currentList.includes(symptomName)) {
+      const filtered = currentList.filter((item) => item !== symptomName);
+      setSymptoms(filtered.join(", "));
+    } else {
+      setSymptoms([...currentList, symptomName].join(", "));
+    }
+  };
+
+  // 대표 임상 케이스 1초 자동 입력
+  const handleApplySample = (sample) => {
+    setBodyPart(sample.bodyPart === "ARM" ? "UPPER_EXTREMITY" : sample.bodyPart);
+    setSymptoms(sample.symptoms);
+    setItchScore(sample.itchScore);
+    setPainScore(sample.painScore);
+    setMedications(sample.medications);
+    setClinicalNote(sample.userMemo || "");
+    setSelectedAllergies(sample.allergies || []);
+    setSelectedConditions(sample.conditions || []);
+  };
+
   // 가족/보호자 안심 공유 링크 생성
   const handleCreateShareLink = async () => {
     if (!currentTaskId) return;
     try {
-      const res = await fetch(`${API_BASE}/api/v1/reports/${currentTaskId}/share`, {
+      const res = await fetch(`${API_BASE}/api/v1/share/${currentTaskId}`, {
         method: "POST",
       });
-      if (res.ok) {
-        const data = await res.json();
-        setShareLinkInfo(data);
-        if (navigator.clipboard) {
-          await navigator.clipboard.writeText(data.share_url);
-        }
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.detail || "공유 링크 발급 실패");
+      }
+      setShareLinkInfo(data);
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(data.share_url);
       }
     } catch (err) {
       alert("공유 링크 생성 오류: " + err.message);
@@ -593,6 +467,7 @@ export default function App() {
     setSymptoms("");
     setMedications("");
     setSelectedAllergies([]);
+    setSelectedConditions([]);
     setClinicalNote("");
   };
 
@@ -749,9 +624,18 @@ export default function App() {
         </div>
 
         <div className="nav-actions">
-          <span className="header-live-widget badge-pill badge-info" style={{ whiteSpace: "nowrap" }}>
-  🕒 {nowText}
-</span>
+          <button
+            type="button"
+            className="header-live-widget badge-pill badge-info"
+            style={{ whiteSpace: "nowrap", border: "none", cursor: "pointer" }}
+            onClick={() => {
+              setActiveTab("analyze");
+              setShowScheduler(true);
+            }}
+            title="복약 · 도포 알림 스케줄러 열기"
+          >
+            ⏰ 복약 알림 {activeScheduleCount}건
+          </button>
           <div className="tab-group">
             <button
               type="button"
@@ -785,7 +669,7 @@ export default function App() {
                 setShowAuthModal(true);
               }}
             >
-              🔑 로그인 / 환자 등록
+              🔑 로그인 / 회원가입
             </button>
           )}
         </div>
@@ -877,7 +761,42 @@ export default function App() {
       )}
 
       {/* 과거 진단 히스토리 탭 */}
-      {activeTab === "history" ? (
+      {sharedCaregiverView ? (
+      <main style={{ maxWidth: "760px", margin: "1.5rem auto", padding: "0 1.25rem" }}>
+          <div className="card" style={{ padding: "1.6rem" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
+              <h2 className="card-title" style={{ margin: 0, fontSize: "1.2rem" }}>👨‍👩‍👧 보호자·가족 안심 복약 요약</h2>
+              <button
+                type="button"
+                className="btn-outline"
+                onClick={() => {
+                  window.history.replaceState({}, "", "/");
+                  setSharedCaregiverView(null);
+                }}
+              >
+                메인으로 돌아가기
+              </button>
+            </div>
+            <div className="disease-highlight" style={{ marginBottom: "1rem" }}>
+              <div className="form-hint">AI 1순위 스크리닝 소견</div>
+              <h3 className="disease-name" style={{ fontSize: "1.3rem" }}>{sharedCaregiverView.primary_disease_name}</h3>
+              <p style={{ fontSize: "0.94rem", color: "#334155", margin: 0 }}>{sharedCaregiverView.visual_finding_summary}</p>
+            </div>
+            {(sharedCaregiverView.dur_warnings || []).map((w, idx) => (
+              <div key={idx} className="alert-box alert-danger" style={{ fontSize: "0.94rem" }}>
+                <div className="alert-title">🚨 [DUR 주의 - {w.drug_name}]</div>
+                <div>{w.message}</div>
+              </div>
+            ))}
+            {sharedCaregiverView.ftu_dosage_guide?.instruction && (
+              <div className="ftu-box" style={{ fontSize: "0.94rem", marginTop: "0.8rem" }}>
+                <strong>📏 권장 도포량 안내</strong>
+                <div style={{ marginTop: "0.3rem" }}>{sharedCaregiverView.ftu_dosage_guide.instruction}</div>
+              </div>
+            )}
+          </div>
+        </main>
+      ) : activeTab === "history" ? (
         <main style={{ maxWidth: "1040px", margin: "1.5rem auto", padding: "0 1.25rem" }}>
           <div className="card">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
@@ -939,7 +858,7 @@ export default function App() {
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.8rem" }}>
                   <h2 className="card-title" style={{ margin: 0 }}>1. 피부 병변 문진</h2>
                   <button type="button" className="btn-outline" style={{ fontSize: "0.76rem", padding: "0.3rem 0.65rem" }} onClick={handleResetCase}>
-                    🔄 다음 환자 초기화
+                    🔄 입력 초기화
                   </button>
                 </div>
 
@@ -965,8 +884,36 @@ export default function App() {
                       value={symptoms}
                       onChange={(e) => setSymptoms(e.target.value)}
                     />
-                  </div>
 
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.45rem" }}>
+                      {QUICK_SYMPTOM_CHIPS.map((sym) => {
+                        const isSelected = symptoms
+                          .split(",")
+                          .map((s) => s.trim())
+                          .includes(sym);
+                        return (
+                          <button
+                            key={sym}
+                            type="button"
+                            onClick={() => handleQuickAddSymptomChip(sym)}
+                            style={{
+                              border: isSelected ? "1px solid #0d6efd" : "1px solid #cbd5e1",
+                              background: isSelected ? "#eff6ff" : "#f8fafc",
+                              color: isSelected ? "#0d6efd" : "#475569",
+                              borderRadius: "999px",
+                              padding: "0.2rem 0.55rem",
+                              fontSize: "0.72rem",
+                              fontWeight: 600,
+                              cursor: "pointer",
+                            }}
+                          >
+                            {isSelected ? `✓ ${sym}` : `+ ${sym}`}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem", marginBottom: "0.85rem" }}>
                     <div>
                       <label className="form-label">가려움 지수: {itchScore}/10</label>
@@ -1156,10 +1103,9 @@ export default function App() {
                         onClick={() => {
                           const msg = "⏰ [테스트] 리도멕스크림0.15% 도포 시간입니다. 보습제 도포 15분 후 얇게 펴 바르세요.";
                           setActiveAlertBanner(msg);
-                          speakKoreanText(msg);
                         }}
                       >
-                        🔔 알림·음성 테스트
+                        🔔 알림 테스트
                       </button>
                     </div>
 
@@ -1213,14 +1159,6 @@ export default function App() {
                             <div className="form-hint" style={{ margin: 0 }}>{s.dosage_note}</div>
                           </div>
                           <div style={{ display: "flex", alignItems: "center", gap: "0.35rem", flexShrink: 0 }}>
-                            <button
-                              type="button"
-                              title="음성 미리듣기"
-                              onClick={() => speakKoreanText(`${s.alarm_time} 알림. ${s.drug_name}. ${s.dosage_note}`)}
-                              style={{ border: "1px solid #cbd5e1", borderRadius: "8px", padding: "0.32rem 0.5rem", background: "#fff", cursor: "pointer", fontSize: "0.8rem" }}
-                            >
-                              🔊
-                            </button>
                             <button
                               type="button"
                               onClick={() => handleToggleSchedule(s.schedule_id)}
@@ -1278,7 +1216,7 @@ export default function App() {
                 </div>
               )}
 
-              {!report && !isSubmitting && <MainWelcomePanel />}
+              {!report && !isSubmitting && <MainWelcomePanel onApplySample={handleApplySample} />}
 
               {report && (
                 <>
@@ -1340,18 +1278,33 @@ export default function App() {
                   {(report.guide?.dur_warnings || []).map((warn, i) => (
                     <div key={i} className="alert-box alert-danger">
                       <div className="alert-title">🚨 [DUR 안전 경고 - {warn.drug_name}]</div>
-                      <div style={{ fontSize: "0.86rem" }}>{warn.warning_message}</div>
+                      <div style={{ fontSize: "0.86rem" }}>{warn.warning_message || warn.message}</div>
                     </div>
                   ))}
 
                   {/* 2. AI 병변 스크리닝 & Grad-CAM 히트맵 */}
                   <div className="card">
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.85rem" }}>
-                      <h2 className="card-title" style={{ margin: 0 }}>2. AI 병변 스크리닝 & Grad-CAM 히트맵</h2>
-                      <span className={`badge-pill ${report.triage?.triage_level === "EMERGENCY_ER" ? "badge-danger" : "badge-info"}`}>
-                        {report.triage?.triage_level || "ROUTINE_OUTPATIENT"}
-                      </span>
-                    </div>
+                    {(() => {
+                      const rawLevel = report.triage?.triage_level || report.screening?.risk_level || "ROUTINE_OUTPATIENT";
+                      const levelLabelMap = {
+                        EMERGENCY_ER: "🚨 즉시 응급 진료 권장",
+                        HIGH_URGENT: "⚠️ 우선 전문의 진료 권장",
+                        HIGH: "⚠️ 우선 전문의 진료 권장",
+                        ROUTINE_OUTPATIENT: "🩺 일반 외래 진료 권장",
+                        MEDIUM: "🩺 일반 외래 진료 권장",
+                        SELF_CARE: "🌿 경과 관찰 및 보습 관리",
+                        LOW: "🌿 경과 관찰 및 보습 관리",
+                      };
+                      const isUrgent = rawLevel === "EMERGENCY_ER" || rawLevel === "HIGH_URGENT";
+                      return (
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.85rem" }}>
+                          <h2 className="card-title" style={{ margin: 0 }}>2. AI 병변 스크리닝 & Grad-CAM 히트맵</h2>
+                          <span className={`badge-pill ${isUrgent ? "badge-danger" : "badge-info"}`}>
+                            {levelLabelMap[rawLevel] || rawLevel}
+                          </span>
+                        </div>
+                      );
+                    })()}
 
                     <div className="screening-grid">
                       <div>
@@ -1390,21 +1343,21 @@ export default function App() {
                         <div className="disease-highlight">
                           <div className="form-hint">1순위 예측 질환</div>
                           <h3 className="disease-name">
-                    {(() => {
-                      const rawProb =
-                        typeof report.screening?.primary_confidence === "number"
-                          ? report.screening.primary_confidence
-                          : report.screening?.top3_candidates && report.screening.top3_candidates[0]
-                            ? report.screening.top3_candidates[0].probability
-                            : null;
-                      const pctText =
-                        typeof rawProb === "number" && !Number.isNaN(rawProb)
-                          ? `${(rawProb * 100).toFixed(1)}%`
-                          : null;
-                      return `${report.screening.primary_disease_name}${pctText ? ` (${pctText})` : ""}`;
-                    })()}
-                  </h3>
-                          <div style={{ fontSize: "0.86rem", color: "#475569" }}>{report.screening.visual_findings_summary}</div>
+                            {(() => {
+                              const rawProb =
+                                typeof report.screening?.primary_confidence === "number"
+                                  ? report.screening.primary_confidence
+                                  : report.screening?.top3_candidates && report.screening.top3_candidates[0]
+                                    ? report.screening.top3_candidates[0].probability
+                                    : null;
+                              const pctText =
+                                typeof rawProb === "number" && !Number.isNaN(rawProb)
+                                  ? `${(rawProb * 100).toFixed(1)}%`
+                                  : null;
+                              return `${report.screening.primary_disease_name}${pctText ? ` (${pctText})` : ""}`;
+                            })()}
+                          </h3>
+                          <div style={{ fontSize: "0.86rem", color: "#475569" }}>{report.screening.visual_findings_summary || report.screening.visual_finding_summary}</div>
                         </div>
 
                         <div className="form-label">후보 질환 확률 분포 (Top-3)</div>
@@ -1442,9 +1395,9 @@ export default function App() {
                   <div className="ftu-box">
                     <strong>
                       📏 권장 도포량 ({report.guide.ftu_dosage_guide.body_part_label}): {report.guide.ftu_dosage_guide.recommended_ftu} FTU
-  {typeof report.guide.ftu_dosage_guide.estimated_grams === "number"
-    ? ` (${report.guide.ftu_dosage_guide.estimated_grams}g)`
-    : ""}
+                      {typeof (report.guide.ftu_dosage_guide.estimated_grams ?? report.guide.ftu_dosage_guide.recommended_grams) === "number"
+                        ? ` (${report.guide.ftu_dosage_guide.estimated_grams ?? report.guide.ftu_dosage_guide.recommended_grams}g)`
+                        : ""}
                     </strong>
                     <div style={{ marginTop: "0.25rem" }}>{report.guide.ftu_dosage_guide.instruction}</div>
                   </div>
@@ -1500,12 +1453,23 @@ export default function App() {
                           </div>
 
                           <ul style={{ margin: 0, paddingLeft: "1.1rem", display: "flex", flexDirection: "column", gap: "0.26rem", fontSize: "0.84rem", color: "#334155", lineHeight: 1.55 }}>
-                            {lines.map((line, lIdx) => (
-                              <li key={lIdx}>
-                                {line.label && <strong style={{ color: "#0f172a" }}>{line.label}: </strong>}
-                                <span>{line.value}</span>
-                              </li>
-                            ))}
+                            {lines
+                              .filter((line) => {
+                                const v = (line.value || "").trim();
+                                if (!v || v.startsWith("[")) return false;
+                                if (v === m.drug_name || v === m.ingredient) return false;
+                                return true;
+                              })
+                              .map((line, lIdx) => {
+                                const cleanLabel = (line.label || "").replace(/^[^\]]*\]\s*/, "");
+                                const cleanValue = (line.value || "").replace(/^[^\]]*\]\s*/, "");
+                                return (
+                                  <li key={lIdx}>
+                                    {cleanLabel && <strong style={{ color: "#0f172a" }}>{cleanLabel}: </strong>}
+                                    <span>{cleanValue}</span>
+                                  </li>
+                                );
+                              })}
                           </ul>
                         </div>
                       );

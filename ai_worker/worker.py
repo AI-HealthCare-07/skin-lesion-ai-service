@@ -4,6 +4,7 @@ import os
 import sys
 import time
 from dotenv import load_dotenv
+from PIL import Image
 from qdrant_client import QdrantClient
 import redis
 from sentence_transformers import SentenceTransformer
@@ -98,8 +99,16 @@ DISEASE_LIFESTYLE_MAP = {
 }
 
 
+def _normalize_drug_key(name: str) -> str:
+    """용량·제형 단위를 제거해 약품명 핵심 키워드만 비교"""
+    cleaned = (name or "").strip().lower()
+    for token in ["0.05%", "0.15%", "0.1%", "1%", "10mg", "500mg", "5mg", "연고", "크림", "겔", "정", "액"]:
+        cleaned = cleaned.replace(token, "")
+    return cleaned
+
+
 def run_rag_and_dur_pipeline(body_part: str, symptoms: list, meds: list, user: models.User, primary_disease: str = ""):
-    """Qdrant 벡터 검색 리랭킹 + 다중 DUR 안전 필터링 + 질환별 맞춤 가이드 파이프라인"""
+    """Qdrant 벡터 검색 리랭킹 + 입력 약품 전용 DUR 안전 필터링 + 질환별 맞춤 가이드 파이프라인"""
     meds_str = ", ".join(meds) if meds else "처방약 미입력"
     symptoms_str = ", ".join(symptoms) if symptoms else "일반 피부 발진"
 
@@ -107,25 +116,30 @@ def run_rag_and_dur_pipeline(body_part: str, symptoms: list, meds: list, user: m
     query_text = f"질환: {primary_disease}, 부위: {body_part}, 증상: {symptoms_str}, 처방의약품: {meds_str} 복약 주의사항 및 FTU 도포법"
     query_vector = embedder.encode(query_text).tolist()
 
-    # (2) Qdrant 상위 6개 후보 문서 검색 후 처방약 우선 리랭킹(Re-ranking)
+    # (2) Qdrant 상위 8개 후보 문서 검색 후 실제 입력 약품 우선 리랭킹
     raw_hits = qdrant_client.query_points(
         collection_name=COLLECTION_NAME,
         query=query_vector,
-        limit=6,
+        limit=8,
     ).points
 
-    # 실제 입력된 처방약과 매칭되는 문서를 최상단으로 우선 정렬
-    def hit_priority(h):
-        d_name = h.payload.get("drug_name", "")
-        matched = any(m in d_name or d_name in m for m in meds)
-        return (1 if matched else 0, h.score)
+    def is_user_med(doc_drug_name: str) -> bool:
+        doc_key = _normalize_drug_key(doc_drug_name)
+        if not doc_key:
+            return False
+        for m in meds:
+            m_key = _normalize_drug_key(m)
+            if m_key and (m_key in doc_key or doc_key in m_key or m in doc_drug_name or doc_drug_name in m):
+                return True
+        return False
 
-    hits = sorted(raw_hits, key=hit_priority, reverse=True)
+    hits = sorted(raw_hits, key=lambda h: (1 if is_user_med(h.payload.get("drug_name", "")) else 0, h.score), reverse=True)
 
     dur_warnings = []
     medication_guide = []
     retrieved_sources = []
     steroid_drugs_found = []
+    matched_user_meds = set()
 
     for hit in hits:
         payload = hit.payload
@@ -133,13 +147,16 @@ def run_rag_and_dur_pipeline(body_part: str, symptoms: list, meds: list, user: m
         drug_name = payload.get("drug_name", "")
         potency = int(payload.get("steroid_potency_class", 0) or 0)
         safe_for_face = payload.get("safe_for_face", True)
+        prescribed = is_user_med(drug_name)
 
-        is_prescribed = any(m in drug_name or drug_name in m for m in meds)
-        if not is_prescribed and hit.score < 0.52 and len(retrieved_sources) >= 3:
-            continue
+        if prescribed:
+            for m in meds:
+                m_key = _normalize_drug_key(m)
+                if m_key and (m_key in _normalize_drug_key(drug_name) or _normalize_drug_key(drug_name) in m_key):
+                    matched_user_meds.add(m)
 
-        # 인용 근거 출처 기록 (환각 방지용 Citation, 최대 4건)
-        if len(retrieved_sources) < 4:
+        # 인용 근거 출처 기록 (최대 4건)
+        if (prescribed or hit.score >= 0.52) and len(retrieved_sources) < 4:
             retrieved_sources.append({
                 "doc_id": doc_id,
                 "organization": payload.get("organization", "식약처/학회 지침"),
@@ -147,12 +164,11 @@ def run_rag_and_dur_pipeline(body_part: str, symptoms: list, meds: list, user: m
                 "similarity_score": round(hit.score, 4),
             })
 
-        # 처방약과 매칭되거나 관련성이 높은 약품에 대해 DUR & 가이드 조립
-        if is_prescribed or hit.score >= 0.55:
+        # [핵심 수정] DUR 안전 경고는 사용자가 실제로 입력한 약품(prescribed=True)에만 적용
+        if prescribed:
             if potency > 0 and drug_name not in steroid_drugs_found:
                 steroid_drugs_found.append(drug_name)
 
-            # Rule-Based DUR 1: 안면부(FACE) 및 경부(NECK) 고강도 스테로이드 금기/주의 검증
             if body_part == "FACE" and (not safe_for_face or (1 <= potency <= 3)):
                 dur_warnings.append({
                     "severity": "HIGH",
@@ -176,7 +192,6 @@ def run_rag_and_dur_pipeline(body_part: str, symptoms: list, meds: list, user: m
                     "source_id": doc_id,
                 })
 
-            # Rule-Based DUR 2: 사용자 임신/수유 여부 경고
             if user and user.is_pregnant_or_nursing and potency > 0:
                 dur_warnings.append({
                     "severity": "MODERATE",
@@ -195,14 +210,49 @@ def run_rag_and_dur_pipeline(body_part: str, symptoms: list, meds: list, user: m
                         "source_id": doc_id,
                     })
 
-    # Rule-Based DUR 3: 동일 효능군(외용 스테로이드) 2종 이상 중복 보유 경고
+    # [추가] Qdrant DB에 없는 사용자 입력 약품도 안내 카드에 누락 없이 포함
+    for m in meds:
+        if m not in matched_user_meds and not any(m in g["drug_name"] for g in medication_guide):
+            is_oral = any(k in m for k in ["정", "캡슐", "시럽", "타이레놀"])
+            guide_text = (
+                "효능·효과: 입력하신 경구 의약품의 통증·발열 또는 알레르기 증상 완화 보조. "
+                "용법·용량: 처방전 또는 약봉투에 기재된 1회 복용량과 간격을 준수하세요. "
+                "주의사항: 중복 성분 복용 및 복용 중 음주를 피하고 이상 반응 시 복용을 중단하세요."
+                if is_oral
+                else "효능·효과: 입력하신 국소 외용제의 환부 보호 및 증상 완화 보조. "
+                "용법·용량: 환부를 깨끗이 씻고 건조한 뒤 1일 1~2회 얇게 펴 바르세요. "
+                "주의사항: 눈 주위 및 점막 접촉을 피하고 1주 이상 호전이 없으면 전문의와 상담하세요."
+            )
+            medication_guide.append({
+                "drug_name": m,
+                "ingredient": "사용자 입력 의약품",
+                "guidance_summary": guide_text,
+                "source_id": "USER_INPUT_MED",
+            })
+
+    # [추가] 입력 약품 외에 질환 관련 RAG 추천 의약품은 최대 1건만 '[질환 참고 약물]'로 분리 표시
+    for hit in hits:
+        payload = hit.payload
+        drug_name = payload.get("drug_name", "")
+        if not is_user_med(drug_name) and payload.get("category") != "대한피부과학회 진료지침" and hit.score >= 0.58:
+            ref_title = f"[질환 참고 약물] {drug_name}"
+            if not any(g["drug_name"] == ref_title for g in medication_guide):
+                medication_guide.append({
+                    "drug_name": ref_title,
+                    "ingredient": payload.get("ingredient", "-"),
+                    "guidance_summary": payload.get("text", ""),
+                    "source_id": payload.get("doc_id", "RAG_REF"),
+                })
+                break
+
+    # Rule-Based DUR 3: 사용자가 실제로 입력한 외용 스테로이드가 2종 이상일 때만 중복 경고
     if len(steroid_drugs_found) >= 2:
         dur_warnings.append({
             "severity": "MODERATE",
             "warning_type": "DUPLICATE_STEROID_THERAPY",
             "drug_name": ", ".join(steroid_drugs_found),
             "message": (
-                f"외용 스테로이드 제제 {len(steroid_drugs_found)}종({', '.join(steroid_drugs_found)})이 동시에 확인되었습니다. "
+                f"입력하신 외용 스테로이드 제제 {len(steroid_drugs_found)}종({', '.join(steroid_drugs_found)})이 동시에 확인되었습니다. "
                 "동일 부위 중복 도포 시 전신 흡수 및 피부 위축 위험이 커지므로 부위별 구분 사용 여부를 의사·약사와 확인하세요."
             ),
             "source_id": "MFDS_DUR_DUPLICATE",
@@ -229,10 +279,13 @@ def run_rag_and_dur_pipeline(body_part: str, symptoms: list, meds: list, user: m
     disease_tip = DISEASE_LIFESTYLE_MAP.get(primary_disease)
     if disease_tip:
         base_lifestyle.insert(0, f"[{primary_disease} 맞춤 관리] {disease_tip}")
-        return dur_warnings, medication_guide, ftu_dosage_guide, retrieved_sources, base_lifestyle
 
-    def run_worker():
-     redis_client.ping()
+    return dur_warnings, medication_guide, ftu_dosage_guide, retrieved_sources, base_lifestyle
+
+
+# [수정] 모듈 최상위 레벨로 들여쓰기 복구
+def run_worker():
+    redis_client.ping()
     print("🚀 [AI Worker] Redis, MySQL, Qdrant RAG 엔진 준비 완료! 작업 대기 중...")
 
     while True:
@@ -260,6 +313,11 @@ def run_rag_and_dur_pipeline(body_part: str, symptoms: list, meds: list, user: m
         try:
             user = db.query(models.User).filter(models.User.user_id == user_id).first()
             image_path = task_data.get("image_path", "uploads/sample_lesion.jpg")
+
+            # [안전장치] 사진 미첨부 시 기본 샘플 이미지가 없으면 임시 RGB 이미지 생성
+            if not os.path.exists(image_path):
+                os.makedirs(os.path.dirname(image_path) or "uploads", exist_ok=True)
+                Image.new("RGB", (224, 224), color=(235, 195, 195)).save(image_path, format="JPEG")
 
             # 1단계: 실제 PyTorch 피부 병변 스크리닝 및 Grad-CAM 히트맵 생성
             sync_task_status(db, task_id, "SCREENING", 40, "PyTorch AI 피부 병변 분석 및 Grad-CAM 히트맵 생성 중...")
@@ -344,3 +402,7 @@ def run_rag_and_dur_pipeline(body_part: str, symptoms: list, meds: list, user: m
                     os.remove(image_path)
                 except OSError:
                     pass
+
+
+if __name__ == "__main__":
+    run_worker()
