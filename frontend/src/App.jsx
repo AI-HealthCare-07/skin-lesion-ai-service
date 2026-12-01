@@ -9,7 +9,10 @@ import AppFooter from "./AppFooter";
 import { parseMedicationSummary } from "./alertHelper";
 
 const RAW_API_BASE = import.meta.env.VITE_API_BASE_URL || "https://localhost:8000";
-const API_BASE = RAW_API_BASE.replace(/^http:\/\/localhost:8000/, "https://localhost:8000");
+const API_BASE =
+  import.meta.env.VITE_API_BASE_URL && !import.meta.env.VITE_API_BASE_URL.includes("localhost")
+    ? import.meta.env.VITE_API_BASE_URL
+    : `https://${window.location.hostname}:8000`;
 const resolveImageUrl = (rawUrl) => {
   if (!rawUrl) return "";
   if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://") || rawUrl.startsWith("blob:")) {
@@ -94,6 +97,14 @@ export default function App() {
   const [taskStatus, setTaskStatus] = useState(null);
   const [report, setReport] = useState(null);
   const [sampleNotice, setSampleNotice] = useState("");
+  const [toastMsg, setToastMsg] = useState("");
+  const triggerToast = (msg) => {
+  setToastMsg(msg);
+  window.clearTimeout(window.__mediguideToastTimer);
+  window.__mediguideToastTimer = window.setTimeout(() => {
+    setToastMsg("");
+  }, 2600);
+};
 
   // 가족 공유 링크 상태
  const [shareLinkInfo, setShareLinkInfo] = useState(null);
@@ -448,6 +459,10 @@ export default function App() {
     setClinicalNote(sample.userMemo || "");
     setSelectedAllergies(sample.allergies || []);
     setSelectedConditions(sample.conditions || []);
+    const label = sample.title || "선택한 예시";
+    setSampleNotice(`'${label}' 문진이 입력되었습니다. 아래 버튼을 눌러 분석을 시작해 보세요.`);
+    triggerToast(`✅ '${label}' 증상이 입력되었습니다`);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   // 가족/보호자 안심 공유 링크 생성
@@ -485,6 +500,7 @@ export default function App() {
     setClinicalNote("");
     setShareLinkInfo(null);
     setSampleNotice("");
+    triggerToast("🔬 AI 정밀 스크리닝 분석을 시작합니다...");
   };
 
   // 처방전/약봉투 OCR 자동 입력
@@ -535,6 +551,8 @@ export default function App() {
     setReport(null);
     setShareLinkInfo(null);
     setSampleNotice("");
+    setSampleNotice("");
+    triggerToast("🔬 AI 정밀 스크리닝 분석을 시작합니다...");
     setTaskStatus({
       status: "PENDING",
       progress_percent: 5,
@@ -1581,40 +1599,41 @@ export default function App() {
                   ※ 본 결과는 AI 분석에 기반한 참고용 정보이며, 의사의 전문적인 의학적 진단을 대체할 수 없습니다.
                 </div>
               </div>
-
-              {/* 화면 우측 하단 접이식 AI 복약·생활 Q&A 상담 플로팅 위젯 */}
-              <aside className="no-print floating-chat-dock">
-                <details style={{ position: "relative" }}>
-                  <summary
-                    style={{
-                      listStyle: "none",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "0.55rem",
-                      background: "linear-gradient(135deg, #0d6efd 0%, #0a4296 100%)",
-                      color: "#ffffff",
-                      borderRadius: "999px",
-                      padding: "0.85rem 1.35rem",
-                      fontSize: "0.94rem",
-                      fontWeight: 700,
-                      cursor: "pointer",
-                      boxShadow: "0 8px 24px rgba(13, 110, 253, 0.35)",
-                      userSelect: "none",
-                    }}
-                  >
-                    <span>💬 AI 복약 · 생활 Q&A 상담 열기 / 접기</span>
-                  </summary>
-                  <div style={{ marginTop: "0.65rem" }}>
-                    <ReportChatBox report={report} bodyPart={bodyPart} />
-                  </div>
-                </details>
-              </aside>
             </>
           )}
         </>
       )}
 
+      {/* 화면 우측 하단 접이식 AI 복약·생활 Q&A 상담 플로팅 위젯 */}
+      <aside className="no-print floating-chat-dock">
+        <details style={{ position: "relative" }}>
+          <summary
+            style={{
+              listStyle: "none",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.55rem",
+              background: "linear-gradient(135deg, #0d6efd 0%, #0a4296 100%)",
+              color: "#ffffff",
+              borderRadius: "999px",
+              padding: "0.85rem 1.35rem",
+              fontSize: "0.94rem",
+              fontWeight: 700,
+              cursor: "pointer",
+              boxShadow: "0 8px 24px rgba(13, 110, 253, 0.35)",
+              userSelect: "none",
+            }}
+          >
+            <span>💬 AI 복약 · 생활 Q&A 상담 열기 / 접기</span>
+          </summary>
+          <div style={{ marginTop: "0.65rem" }}>
+            <ReportChatBox report={report} bodyPart={bodyPart} />
+          </div>
+        </details>
+      </aside>
+
       <AppFooter />
+      {toastMsg && <div className="toast-banner">{toastMsg}</div>}
     </div>
   );
 }

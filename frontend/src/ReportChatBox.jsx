@@ -1,23 +1,48 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-const RAW_API_BASE = import.meta.env.VITE_API_BASE_URL || "https://localhost:8000";
-const API_BASE = RAW_API_BASE.replace(/^http:\/\/(localhost|127\.0\.0\.1):8000/, "https://localhost:8000");
+const RAW_API_BASE = import.meta.env.VITE_API_BASE_URL || "";
+const API_BASE =
+  RAW_API_BASE && !RAW_API_BASE.includes("localhost") && !RAW_API_BASE.includes("127.0.0.1")
+    ? RAW_API_BASE
+    : `https://${window.location.hostname}:8000`;
 
-const QUICK_QUESTIONS = [
+const REPORT_QUICK_QUESTIONS = [
   "이 연고 바르고 선크림·보습제 발라도 되나요?",
   "스테로이드 연고 중단 시점은 언제가 좋나요?",
   "너무 가려울 때 냉찜질 해도 괜찮을까요?",
 ];
 
+const GENERAL_QUICK_QUESTIONS = [
+  "보습제랑 연고는 어떤 순서로 발라야 하나요?",
+  "연고 정량 기준인 '1 FTU'가 어느 정도 양인가요?",
+  "얼굴에 강한 스테로이드 연고를 바르면 왜 위험한가요?",
+];
+
 export default function ReportChatBox({ report, bodyPart }) {
+  const diseaseName = report?.screening?.primary_disease_name || "";
+
   const [messages, setMessages] = useState([
     {
       role: "assistant",
-      text: `안녕하세요! 방금 분석된 '${report.screening.primary_disease_name}' 리포트와 DUR 안전 정보를 바탕으로 궁금한 점을 답변해 드릴게요.`,
+      text: diseaseName
+        ? `안녕하세요! 방금 분석된 '${diseaseName}' 리포트와 DUR 안전 정보를 바탕으로 궁금한 점을 답변해 드릴게요.`
+        : "안녕하세요! MediGuide AI 복약 · 피부 상담 도우미입니다. 증상 분석 전이라도 연고 사용법, 보습 순서, 피부 관리에 대해 자유롭게 질문해 주세요.",
     },
   ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (diseaseName) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          text: `📋 '${diseaseName}' 분석 리포트가 연동되었습니다! 이제 진단 결과와 보유 약물 DUR 기준으로 맞춤 답변해 드릴게요.`,
+        },
+      ]);
+    }
+  }, [diseaseName]);
 
   const sendQuestion = async (questionText) => {
     const trimmed = questionText.trim();
@@ -33,10 +58,10 @@ export default function ReportChatBox({ report, bodyPart }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           question: trimmed,
-          primary_disease_name: report.screening.primary_disease_name,
-          body_part: bodyPart,
-          medications: report.guide.medication_guide.map((m) => m.drug_name),
-          dur_warnings: (report.guide.dur_warnings || []).map((w) => w.message),
+          primary_disease_name: diseaseName || "일반 피부·복약 상담",
+          body_part: bodyPart || "GENERAL",
+          medications: report?.guide?.medication_guide?.map((m) => m.drug_name) || [],
+          dur_warnings: (report?.guide?.dur_warnings || []).map((w) => w.message),
         }),
       });
       const data = await res.json();
@@ -54,16 +79,22 @@ export default function ReportChatBox({ report, bodyPart }) {
     }
   };
 
+  const quickQuestions = diseaseName ? REPORT_QUICK_QUESTIONS : GENERAL_QUICK_QUESTIONS;
+
   return (
     <div className="card no-print" style={{ borderLeft: "5px solid #0d6efd" }}>
-      <h2 className="card-title">💬 리포트 연동 AI 복약 · 생활 Q&A 상담</h2>
+      <h2 className="card-title">
+        {diseaseName ? "💬 리포트 연동 AI 복약 · 생활 Q&A 상담" : "💬 AI 복약 · 피부 생활 Q&A 상담"}
+      </h2>
       <div className="form-hint" style={{ marginBottom: "0.75rem" }}>
-        현재 진단 결과({report.screening.primary_disease_name})와 처방약 DUR 데이터를 기반으로 추가 질문을 할 수 있습니다.
+        {diseaseName
+          ? `현재 진단 결과(${diseaseName})와 처방약 DUR 데이터를 기반으로 추가 질문을 할 수 있습니다.`
+          : "증상 분석 전에도 연고 도포법, 보습 관리, 의약품 주의사항을 자유롭게 질문할 수 있습니다."}
       </div>
 
       {/* 빠른 질문 추천 버튼 */}
       <div style={{ display: "flex", gap: "0.45rem", flexWrap: "wrap", marginBottom: "0.85rem" }}>
-        {QUICK_QUESTIONS.map((q, idx) => (
+        {quickQuestions.map((q, idx) => (
           <button
             key={idx}
             type="button"
@@ -116,7 +147,11 @@ export default function ReportChatBox({ report, bodyPart }) {
             {m.text}
           </div>
         ))}
-        {loading && <div style={{ fontSize: "0.82rem", color: "#64748b" }}>⏳ 리포트 문맥 분석 중...</div>}
+        {loading && (
+          <div style={{ fontSize: "0.82rem", color: "#64748b" }}>
+            ⏳ {diseaseName ? "리포트 문맥 분석 중..." : "복약·피부 가이드 답변 생성 중..."}
+          </div>
+        )}
       </div>
 
       {/* 질문 입력 폼 */}

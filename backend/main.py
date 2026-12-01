@@ -43,11 +43,11 @@ ALLOWED_ORIGINS = [
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=ALLOWED_ORIGINS,
-    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+    allow_origins=["https://localhost:5173", "http://localhost:5173"],
+    allow_origin_regex=r"https://(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+):5173",
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 # 신규 스크리닝 라우터 연결 (/api/v1/predict, /api/v1/status/{task_id})

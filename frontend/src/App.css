@@ -517,3 +517,36 @@ body {
     page-break-inside: avoid;
   }
 }
+
+/* 모바일 및 터치 버튼 즉각 피드백 */
+button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: rgba(13, 110, 253, 0.16);
+  transition: transform 0.08s ease, opacity 0.12s ease, background-color 0.15s ease;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.97);
+  opacity: 0.86;
+}
+
+/* 화면 하단 플로팅 토스트 알림 */
+.toast-banner {
+  position: fixed;
+  bottom: 1.4rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  background: rgba(15, 23, 42, 0.92);
+  color: #ffffff;
+  padding: 0.7rem 1.15rem;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+  white-space: nowrap;
+  max-width: 92vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
