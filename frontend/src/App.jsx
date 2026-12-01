@@ -93,6 +93,7 @@ export default function App() {
   const [currentTaskId, setCurrentTaskId] = useState(null);
   const [taskStatus, setTaskStatus] = useState(null);
   const [report, setReport] = useState(null);
+  const [sampleNotice, setSampleNotice] = useState("");
 
   // 가족 공유 링크 상태
  const [shareLinkInfo, setShareLinkInfo] = useState(null);
@@ -145,8 +146,13 @@ export default function App() {
   const fetchSchedules = async () => {
     try {
       const token = localStorage.getItem("mediguide_token");
-      const headers = token ? { Authorization: `Bearer ${token}` } : {};
-      const res = await fetch(`${API_BASE}/api/v1/schedules`, { headers });
+      if (!token) {
+        setSchedules([]);
+        return;
+      }
+      const res = await fetch(`${API_BASE}/api/v1/schedules`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
       if (res.ok) {
         const data = await res.json();
         setSchedules(data);
@@ -477,6 +483,8 @@ export default function App() {
     setSelectedAllergies([]);
     setSelectedConditions([]);
     setClinicalNote("");
+    setShareLinkInfo(null);
+    setSampleNotice("");
   };
 
   // 처방전/약봉투 OCR 자동 입력
@@ -526,6 +534,7 @@ export default function App() {
     setIsSubmitting(true);
     setReport(null);
     setShareLinkInfo(null);
+    setSampleNotice("");
     setTaskStatus({
       status: "PENDING",
       progress_percent: 5,
@@ -1070,21 +1079,69 @@ export default function App() {
                   <div className="form-group">
                     <label className="form-label">실제 병변 사진 파일 첨부</label>
                     <label className="upload-dropzone" style={{ display: "block" }}>
-                      <div style={{ fontSize: "1.2rem", marginBottom: "0.2rem" }}>📷</div>
-                      <div style={{ fontWeight: 700, color: "#0d6efd", fontSize: "0.84rem" }}>
-                        {imageFile ? imageFile.name : "클릭하여 피부 병변 사진 선택 (JPG, PNG)"}
-                      </div>
-                      <div style={{ fontSize: "0.74rem", color: "#64748b", marginTop: "0.15rem" }}>
-                        미첨부 시 입력된 증상·문진 데이터 기반으로 분석됩니다
-                      </div>
+                      {imagePreviewUrl ? (
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.75rem" }}>
+                          <img
+                            src={imagePreviewUrl}
+                            alt="병변 미리보기"
+                            style={{ width: "54px", height: "54px", objectFit: "cover", borderRadius: "8px", border: "1px solid #cbd5e1" }}
+                          />
+                          <div style={{ textAlign: "left", flex: 1, minWidth: 0 }}>
+                            <div style={{ fontWeight: 700, color: "#0d6efd", fontSize: "0.84rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                              {imageFile?.name}
+                            </div>
+                            <div style={{ fontSize: "0.73rem", color: "#64748b", marginTop: "0.15rem" }}>
+                              다른 사진으로 바꾸려면 클릭하세요
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              setImageFile(null);
+                              setImagePreviewUrl(null);
+                            }}
+                            style={{
+                              border: "1px solid #fecaca",
+                              background: "#fff",
+                              color: "#dc2626",
+                              borderRadius: "8px",
+                              padding: "0.28rem 0.55rem",
+                              fontSize: "0.75rem",
+                              fontWeight: 700,
+                              cursor: "pointer",
+                              flexShrink: 0,
+                            }}
+                          >
+                            ✕ 삭제
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <div style={{ fontSize: "1.2rem", marginBottom: "0.2rem" }}>📷</div>
+                          <div style={{ fontWeight: 700, color: "#0d6efd", fontSize: "0.84rem" }}>
+                            클릭하여 피부 병변 사진 선택 (JPG, PNG)
+                          </div>
+                          <div style={{ fontSize: "0.74rem", color: "#64748b", marginTop: "0.15rem" }}>
+                            미첨부 시 입력된 증상·문진 데이터 기반으로 분석됩니다
+                          </div>
+                        </>
+                      )}
                       <input type="file" accept="image/*" style={{ display: "none" }} onChange={handleImageChange} />
                     </label>
                   </div>
 
+                  {sampleNotice && (
+                    <div style={{ marginBottom: "0.65rem", padding: "0.55rem 0.75rem", background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: "8px", fontSize: "0.78rem", color: "#1d4ed8", fontWeight: 600 }}>
+                      ✨ {sampleNotice}
+                    </div>
+                  )}
+
                   <button type="submit" className="btn-primary" disabled={isSubmitting}>
                     {isSubmitting ? "⏳ AI 정밀 스크리닝 분석 중..." : "🔍 AI 스크리닝 및 복약 가이드 분석 시작"}
                   </button>
-                </form>
+                  </form>
               </section>
 
               {/* 좌측 하단 접이식 복약·도포 알림 스케줄러 */}
@@ -1206,6 +1263,26 @@ export default function App() {
                     )}
                   </div>
                 )}
+              </section>
+              {/* 좌측 최하단 신뢰 · 개인정보 안심 원칙 카드 */}
+              <section className="card" style={{ padding: "1.15rem 1.25rem" }}>
+                <div style={{ fontSize: "0.9rem", fontWeight: 800, color: "#0f172a", marginBottom: "0.7rem" }}>
+                  🛡️ 안심하고 이용하세요 · 안전 원칙
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: "0.55rem" }}>
+                  <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "0.7rem 0.85rem" }}>
+                    <strong style={{ fontSize: "0.82rem", color: "#1e293b", display: "block", marginBottom: "0.15rem" }}>🏛️ 식약처 · 심평원 기준 검증</strong>
+                    <div style={{ fontSize: "0.76rem", color: "#64748b", lineHeight: 1.45 }}>e약은요 의약품 정보와 DUR 안전 기준을 바탕으로 부위 금기 및 중복 복약을 점검합니다.</div>
+                  </div>
+                  <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "0.7rem 0.85rem" }}>
+                    <strong style={{ fontSize: "0.82rem", color: "#1e293b", display: "block", marginBottom: "0.15rem" }}>🔒 민감 사진 안심 처리</strong>
+                    <div style={{ fontSize: "0.76rem", color: "#64748b", lineHeight: 1.45 }}>비로그인 체험 시 진단 기록은 계정에 영구 귀속되지 않으며, 분석 목적 외 외부에 공개되지 않습니다.</div>
+                  </div>
+                  <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "0.7rem 0.85rem" }}>
+                    <strong style={{ fontSize: "0.82rem", color: "#1e293b", display: "block", marginBottom: "0.15rem" }}>🩺 진료 준비용 참고 리포트</strong>
+                    <div style={{ fontSize: "0.76rem", color: "#64748b", lineHeight: 1.45 }}>병원 방문 전 증상과 보유 약물을 한 장의 PDF로 정리해 의료진과 빠르게 상담할 수 있습니다.</div>
+                  </div>
+                </div>
               </section>
             </div>
 

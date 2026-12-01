@@ -33,7 +33,7 @@ const SAMPLE_CASES = [
       painScore: 9,
       medications: "에스로반연고, 타이레놀정500mg",
       userMemo: "어제부터 몸통에 물집이 빠르게 번지고 열이 나며 통증이 심합니다.",
-      allergies: ["ANTIBIOTIC"],
+      allergies: ["항생제(페니실린·마크로라이드) 알레르기"],
       conditions: ["DIABETES"],
     },
   },
@@ -101,25 +101,6 @@ const AGGRAVATING_FACTORS = [
   { title: "🧴 알코올·향료 화장품", tip: "각질 제거제·스크럽·고농도 AHA/BHA 사용 중단" },
   { title: "👕 합성섬유·울 마찰", tip: "피부에 직접 닿는 의류·침구는 100% 순면 권장" },
   { title: "🍔 고당분·음주·수면부족", tip: "피지 분비 및 히스타민 염증 반응 악화 유발" },
-];
-
-// [추가] 고객 신뢰 · 개인정보 안심 배너 데이터
-const TRUST_BADGES = [
-  {
-    icon: "🏛️",
-    title: "식약처 · 심평원 기준 검증",
-    desc: "e약은요 의약품 정보와 DUR 안전 기준을 바탕으로 부위 금기 및 중복 복약을 점검합니다.",
-  },
-  {
-    icon: "🔒",
-    title: "민감 사진 안심 처리",
-    desc: "비로그인 체험 시 진단 기록은 계정에 영구 귀속되지 않으며, 분석 목적 외 외부에 공개되지 않습니다.",
-  },
-  {
-    icon: "🩺",
-    title: "진료 준비용 참고 리포트",
-    desc: "병원 방문 전 증상과 보유 약물을 한 장의 PDF로 정리해 의료진과 빠르게 상담할 수 있습니다.",
-  },
 ];
 
 // [추가] 자주 묻는 질문(FAQ) 데이터
@@ -272,7 +253,7 @@ export default function MainWelcomePanel({ onApplySample }) {
                     <button
                       key={sc.id}
                       type="button"
-                      onClick={() => onApplySample(sc.data)}
+                      onClick={() => onApplySample({ ...sc.data, title: sc.title })}
                       style={{
                         textAlign: "left",
                         background: "#ffffff",
@@ -420,32 +401,6 @@ export default function MainWelcomePanel({ onApplySample }) {
             </div>
           </>
         )}
-      </div>
-
-      {/* [추가] 신뢰 · 개인정보 안심 배너 카드 */}
-      <div className="card" style={{ padding: "1.25rem 1.5rem" }}>
-        <div style={{ fontSize: "0.92rem", fontWeight: 800, color: "#0f172a", marginBottom: "0.75rem" }}>
-          🛡️ 안심하고 이용하세요 · MediGuide AI 안전 원칙
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(185px, 1fr))", gap: "0.75rem" }}>
-          {TRUST_BADGES.map((item) => (
-            <div
-              key={item.title}
-              style={{
-                background: "#f8fafc",
-                border: "1px solid #e2e8f0",
-                borderRadius: "12px",
-                padding: "0.85rem 0.95rem",
-              }}
-            >
-              <div style={{ fontSize: "1.15rem", marginBottom: "0.25rem" }}>{item.icon}</div>
-              <strong style={{ fontSize: "0.85rem", color: "#1e293b", display: "block", marginBottom: "0.2rem" }}>
-                {item.title}
-              </strong>
-              <div style={{ fontSize: "0.78rem", color: "#64748b", lineHeight: 1.45 }}>{item.desc}</div>
-            </div>
-          ))}
-        </div>
       </div>
 
       {/* [추가] 자주 묻는 질문 (FAQ) 아코디언 카드 */}
