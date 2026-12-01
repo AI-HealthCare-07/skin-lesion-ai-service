@@ -8,7 +8,15 @@ import MainWelcomePanel from "./MainWelcomePanel";
 import AppFooter from "./AppFooter";
 import { parseMedicationSummary } from "./alertHelper";
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+const RAW_API_BASE = import.meta.env.VITE_API_BASE_URL || "https://localhost:8000";
+const API_BASE = RAW_API_BASE.replace(/^http:\/\/localhost:8000/, "https://localhost:8000");
+const resolveImageUrl = (rawUrl) => {
+  if (!rawUrl) return "";
+  if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://") || rawUrl.startsWith("blob:")) {
+    return rawUrl;
+  }
+  return `${API_BASE}${rawUrl.startsWith("/") ? rawUrl : `/${rawUrl}`}`;
+};
 
 const ALLERGY_OPTIONS = [
   "스테로이드 외용제 과민증",
@@ -253,7 +261,7 @@ export default function App() {
           : {
               email: authEmail,
               password: authPassword,
-              full_name: authName || "환자 사용자",
+              name: authName || "환자 사용자",
               is_pregnant_or_nursing: authPregnant,
             };
 
@@ -655,7 +663,7 @@ export default function App() {
 
           {currentUser ? (
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-              <span className="badge-pill badge-info">👤 {currentUser.full_name}님</span>
+              <span className="badge-pill badge-info">👤 {currentUser.name || currentUser.full_name}님</span>
               <button type="button" className="btn-outline" onClick={handleLogout}>
                 로그아웃
               </button>
@@ -1224,7 +1232,7 @@ export default function App() {
                   <div className="print-only" style={{ marginBottom: "1rem", borderBottom: "2px solid #0f172a", paddingBottom: "0.6rem" }}>
                     <h2 style={{ margin: 0, fontSize: "1.2rem" }}>🩺 MediGuide AI - 피부과 진료 참고용 요약 리포트</h2>
                     <div style={{ fontSize: "0.82rem", color: "#475569", marginTop: "0.25rem" }}>
-                      환자명: {currentUser?.full_name || "게스트"} · 출력일시: {new Date().toLocaleString("ko-KR")} · 발생부위: {bodyPart} · 가려움: {itchScore}/10 · 통증: {painScore}/10
+                      환자명: {currentUser?.name || "게스트"} · 출력일시: {new Date().toLocaleString("ko-KR")} · 발생부위: {bodyPart} · 가려움: {itchScore}/10 · 통증: {painScore}/10
                     </div>
                   </div>
 
@@ -1309,20 +1317,28 @@ export default function App() {
                     <div className="screening-grid">
                       <div>
                         <div className="gradcam-frame">
-                          {imagePreviewUrl ? (
-                            <img src={imagePreviewUrl} alt="병변 원본" className="gradcam-base" />
-                          ) : (
-                            <div className="gradcam-base" style={{ background: "radial-gradient(circle at 50% 45%, #f1b5b5 0%, #e2a4a4 55%, #d69898 100%)" }} />
-                          )}
-                          {report.screening?.gradcam_overlay_base64 && (
-                            <img
-                              src={`data:image/png;base64,${report.screening.gradcam_overlay_base64}`}
-                              alt="Grad-CAM 히트맵"
-                              className="gradcam-overlay"
-                              style={{ opacity: heatmapOpacity }}
-                            />
-                          )}
-                        </div>
+  {(imagePreviewUrl || report.screening?.original_image_url) ? (
+    <img
+      src={imagePreviewUrl || resolveImageUrl(report.screening?.original_image_url)}
+      alt="병변 원본"
+      className="gradcam-base"
+    />
+  ) : (
+    <div className="gradcam-base" style={{ background: "radial-gradient(circle at 50% 45%, #f1b5b5 0%, #e2a4a4 55%, #d69898 100%)" }} />
+  )}
+  {(report.screening?.gradcam_image_url || report.screening?.gradcam_overlay_base64) && (
+    <img
+      src={
+        report.screening?.gradcam_image_url
+          ? resolveImageUrl(report.screening.gradcam_image_url)
+          : `data:image/png;base64,${report.screening.gradcam_overlay_base64}`
+      }
+      alt="Grad-CAM 히트맵"
+      className="gradcam-overlay"
+      style={{ opacity: heatmapOpacity }}
+    />
+  )}
+</div>
                         <div style={{ marginTop: "0.55rem", textAlign: "center" }}>
                           <label className="form-label" style={{ fontSize: "0.78rem" }}>
                             히트맵 투명도 조절: {Math.round(heatmapOpacity * 100)}%

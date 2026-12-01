@@ -51,8 +51,8 @@ services:
       dockerfile: Dockerfile.backend
     container_name: mediguide_backend_full
     restart: always
-    # [수정] 기존 command 끝에 --reload만 추가
-    command: uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
+    # [수정] HTTPS 인증서 옵션 추가
+    command: uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload --ssl-keyfile=/app/certs/localhost-key.pem --ssl-certfile=/app/certs/localhost.pem
     environment:
       DATABASE_URL: mysql+pymysql://${MYSQL_USER}:${MYSQL_PASSWORD}@mysql:3306/${MYSQL_DATABASE}
       REDIS_HOST: redis
@@ -67,6 +67,9 @@ services:
       - "8000:8000"
     volumes:
       - ./uploads:/app/uploads
+      - ./backend:/app/backend
+      # [추가] 발급받은 로컬 SSL 인증서 폴더 연결
+      - ./certs:/app/certs:ro
       # [추가] 기존 volumes 안에 백엔드 폴더 실시간 동기화 추가
       - ./backend:/app/backend
     depends_on:
@@ -114,19 +117,20 @@ services:
       dockerfile: Dockerfile
       # [추가] 정적 빌드(vite build) 사용 시 API 주소 주입
       args:
-        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
+        # [수정] 기본 주소를 https로 변경
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-https://localhost:8000}
     container_name: mediguide_frontend_full
     restart: always
     # [추가] 개발 서버(vite dev) 실행 시 API 주소 주입
     environment:
-      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-https://localhost:8000}
       # [추가] 윈도우 Docker 환경에서 파일 저장을 즉시 감지하도록 설정
       CHOKIDAR_USEPOLLING: "true"
     volumes:
-      # [추가] 내 PC의 frontend 폴더를 컨테이너와 실시간 동기화
       - ./frontend:/app
-      # [추가] 컨테이너 내부 리눅스용 node_modules가 덮어쓰이지 않도록 보호
       - /app/node_modules
+      # [추가] 프론트엔드 컨테이너에서도 인증서를 읽을 수 있게 연결
+      - ./certs:/certs:ro
     ports:
       - "5173:5173"
     depends_on:

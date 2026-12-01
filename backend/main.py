@@ -32,15 +32,21 @@ app = FastAPI(title="MediGuide AI API", version="0.2.0")
 app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
 
 # 2. CORS 보안 설정
-ALLOWED_ORIGINS = os.getenv(
-    "ALLOWED_ORIGINS", "http://127.0.0.1:5500,http://localhost:3000,http://localhost:5173"
-).split(",")
+ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv(
+        "ALLOWED_ORIGINS",
+        "https://localhost:5173,http://127.0.0.1:5500,http://localhost:3000,http://localhost:5173",
+    ).split(",")
+    if origin.strip()
+]
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
 
@@ -410,7 +416,7 @@ def create_caregiver_share(task_id: str, db: Session = Depends(get_db)):
     return {
         "share_token": token,
         "expires_at": expires_at.isoformat(),
-        "share_url": f"http://localhost:5173/?share={token}",
+        "share_url": f"https://localhost:5173/?share={token}",
     }
 
 

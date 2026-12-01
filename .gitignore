@@ -18,3 +18,4 @@ uploads/
 mysql_data/
 qdrant_data/
 .DS_Store
+certs/*.pem

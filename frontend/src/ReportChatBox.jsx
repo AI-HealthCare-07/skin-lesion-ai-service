@@ -1,6 +1,7 @@
 import { useState } from "react";
 
-const API_BASE = "http://127.0.0.1:8000";
+const RAW_API_BASE = import.meta.env.VITE_API_BASE_URL || "https://localhost:8000";
+const API_BASE = RAW_API_BASE.replace(/^http:\/\/(localhost|127\.0\.0\.1):8000/, "https://localhost:8000");
 
 const QUICK_QUESTIONS = [
   "이 연고 바르고 선크림·보습제 발라도 되나요?",
