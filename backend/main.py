@@ -497,6 +497,17 @@ def toggle_medication_schedule(schedule_id: int, db: Session = Depends(get_db)):
     return {"schedule_id": item.schedule_id, "is_active": item.is_active}
 
 
+# 6. 알림 스케줄 영구 삭제
+@app.delete("/api/v1/schedules/{schedule_id}")
+def delete_medication_schedule(schedule_id: int, db: Session = Depends(get_db)):
+    item = db.query(models.MedicationSchedule).filter(models.MedicationSchedule.schedule_id == schedule_id).first()
+    if not item:
+        raise HTTPException(status_code=404, detail="스케줄을 찾을 수 없습니다.")
+    db.delete(item)
+    db.commit()
+    return {"success": True, "schedule_id": schedule_id}
+
+
 class RegisterRequest(BaseModel):
     email: str
     password: str
@@ -572,11 +583,12 @@ def read_current_user(current_user: models.User = Depends(auth.get_current_user)
 
 # 4. 내 과거 피부 진단 히스토리(경과 추적) 조회
 @app.get("/api/v1/history")
-def get_user_diagnosis_history(user_id: int = 1, db: Session = Depends(get_db)):
+def get_user_diagnosis_history(user_id: int = 1, limit: int = 30, db: Session = Depends(get_db)):
     records = (
         db.query(models.SkinRecord)
         .filter(models.SkinRecord.user_id == user_id)
         .order_by(models.SkinRecord.created_at.desc())
+        .limit(limit)
         .all()
     )
 
@@ -608,6 +620,39 @@ def get_user_diagnosis_history(user_id: int = 1, db: Session = Depends(get_db)):
         )
 
     return history_list
+
+
+# 5. 불필요한 과거 진단 기록 영구 삭제 (연관 리포트·이미지 연쇄 정리)
+@app.delete("/api/v1/history/{record_id}")
+def delete_user_diagnosis_history(record_id: int, db: Session = Depends(get_db)):
+    rec = db.query(models.SkinRecord).filter(models.SkinRecord.record_id == record_id).first()
+    if not rec:
+        raise HTTPException(status_code=404, detail="삭제할 진단 기록을 찾을 수 없습니다.")
+
+    tasks = db.query(models.AnalysisTask).filter(models.AnalysisTask.record_id == record_id).all()
+    for task in tasks:
+        db.query(models.CaregiverShare).filter(models.CaregiverShare.task_id == task.task_id).delete(synchronize_session=False)
+        db.query(models.HealthGuide).filter(models.HealthGuide.task_id == task.task_id).delete(synchronize_session=False)
+        db.query(models.ScreeningResult).filter(models.ScreeningResult.task_id == task.task_id).delete(synchronize_session=False)
+        db.delete(task)
+
+    images = db.query(models.LesionImage).filter(models.LesionImage.record_id == record_id).all()
+    for img in images:
+        for file_path in [img.original_image_url, img.gradcam_image_url]:
+            if (
+                file_path
+                and "sample_lesion.jpg" not in file_path
+                and os.path.isfile(file_path)
+            ):
+                try:
+                    os.remove(file_path)
+                except OSError:
+                    pass
+        db.delete(img)
+
+    db.delete(rec)
+    db.commit()
+    return {"success": True, "record_id": record_id}
 
 
 KNOWN_DERM_DRUGS = [
@@ -662,6 +707,7 @@ async def extract_prescription_ocr(file: UploadFile = File(...)):
         "filename": file.filename,
         "raw_text": extracted_raw_text.strip(),
         "detected_drugs": matched_drugs,
+        "detected_medications": matched_drugs,
         "formatted_medications": ", ".join(matched_drugs),
     }
 
@@ -678,9 +724,12 @@ BODY_PART_KR_MAP = {
     "FACE": "얼굴(안면부)",
     "NECK": "목(경부)",
     "ARM": "팔(상지)",
+    "UPPER_EXTREMITY": "팔·손(상지)",
     "HANDS_FEET": "손·발(수족부)",
     "TRUNK": "몸통(체간)",
     "LEG": "다리(하지)",
+    "LOWER_EXTREMITY": "다리·발(하지)",
+    "INTERTRIGINUOUS": "접히는 부위·사타구니",
 }
 
 
@@ -688,57 +737,110 @@ BODY_PART_KR_MAP = {
 async def chat_with_report_context(req: ReportChatRequest):
     """현재 분석된 병변 리포트(질환명, 부위, 처방약, DUR 경고) 문맥 기반 맞춤형 Q&A"""
     q = req.question.strip()
-    disease = req.primary_disease_name or "피부 병변"
-    raw_part = req.body_part.upper() if req.body_part else ""
-    part = BODY_PART_KR_MAP.get(raw_part, req.body_part or "환부")
-    meds_str = ", ".join(req.medications) if req.medications else "보유 의약품"
+    raw_disease = req.primary_disease_name.strip()
+    has_report = bool(raw_disease and raw_disease not in ["일반 피부·복약 상담", "GENERAL"])
+    disease = raw_disease if has_report else "피부 질환"
 
+    raw_part = req.body_part.upper().strip() if req.body_part else ""
+    has_part = bool(raw_part and raw_part != "GENERAL")
+    part = BODY_PART_KR_MAP.get(raw_part, req.body_part if has_part else "환부")
+
+    has_meds = len(req.medications) > 0
+    meds_str = ", ".join(req.medications) if has_meds else "처방 외용제·보습제"
+
+    context_parts = []
+    if has_report:
+        context_parts.append(disease)
+    if has_part:
+        context_parts.append(part)
+    if has_meds:
+        context_parts.append(meds_str)
+    referenced_context = " · ".join(context_parts) if context_parts else "식약처 DUR · 일반 피부 복약 가이드"
+
+    # 0. 화상 · 열상 · 출혈 · 고름 등 급성 외상 응급 차단 (기존 연고 임의 도포 금지)
+    if any(k in q for k in ["화상", "데었", "데였", "뜨거운", "끓는"]):
+        answer = (
+            "🚨 화상 부위에는 집에 있는 일반 피부과 연고나 스테로이드 외용제를 임의로 바르시면 2차 감염 위험이 크므로 절대 바르지 마세요. "
+            "즉시 흐르는 차가운 물(얼음 직접 접촉 금지)로 10~15분간 열기를 식힌 뒤 깨끗한 멸균 거즈로 가볍게 덮어 보호하시고, "
+            "물집(수포)이 잡히거나 통증이 심하면 즉시 화상 전문병원이나 피부과·응급실 진료를 받으셔야 합니다."
+        )
+        referenced_context = "응급 화상 초기 대처 · 연고 오남용 주의"
+    elif any(k in q for k in ["찢어", "열상", "피가", "출혈", "고름", "상처", "베였"]):
+        answer = (
+            "🚨 피가 나거나 찢어진 개방성 상처, 고름이 보이는 감염 의심 부위에는 스테로이드 연고를 바르면 상처 치유가 지연되고 감염이 악화될 수 있습니다. "
+            "흐르는 생리식염수나 깨끗한 물로 이물질만 가볍게 씻어낸 뒤 멸균 거즈로 지혈·보호하시고 의료기관에서 정확한 소독과 처방을 받으시기 바랍니다."
+        )
+        referenced_context = "외상·감염 부위 연고 금기 안내"
     # 1. DUR 경고 관련 질문 우선 응답
-    if req.dur_warnings and any(k in q for k in ["발라도", "사용", "스테로이드", "부작용", "위험", "주의", "중복"]):
+    elif req.dur_warnings and any(k in q for k in ["dur", "발라도", "사용", "스테로이드", "부작용", "위험", "주의", "중복", "대처"]):
         warning_text = " ".join(req.dur_warnings)
         answer = (
             f"현재 리포트에서 감지된 DUR 안전 주의사항을 먼저 확인해 주세요. {warning_text} "
             f"특히 [{part}] 부위는 피부 두께에 따라 약물 흡수율이 다르므로, 임의 도포 전 처방의 또는 약사와 상담하시기 바랍니다."
         )
-    # 2. FTU 정량 도포법 · 눈 주위·점막 접촉 대처 질문
+    # 2. 보습제 · 연고 도포 순서 및 하루 사용 횟수 질문
+    elif any(k in q for k in ["순서", "보습제", "로션", "크림", "몇 번", "몇번", "하루"]):
+        answer = (
+            f"기본적인 피부 외용제 도포 순서는 [약산성 미온수 세안 → 3분 이내 무향료 보습제 도포 → 10~15분 흡수 대기 → 처방 연고({meds_str}) 얇게 국소 도포]입니다. "
+            f"보습제를 먼저 발라 피부 장벽을 보호한 뒤 연고를 환부에만 얇게 펴 바르면 자극을 줄일 수 있으며, 도포 횟수는 보통 1일 1~2회 범위 내에서 처방 지시를 따르세요."
+        )
+    # 3. 얼굴 · 눈가 · 접히는 부위 연고 강도 주의 질문
+    elif any(k in q for k in ["얼굴", "눈가", "사타구니", "겨드랑이", "접히", "강한", "약한", "등급"]):
+        answer = (
+            "얼굴(안면부)과 목, 사타구니·겨드랑이처럼 피부가 얇고 접히는 부위는 팔·다리보다 스테로이드 흡수율이 수배 이상 높습니다. "
+            "따라서 1~3등급의 강한 스테로이드 연고를 얼굴에 바르면 피부 위축, 모세혈관 확장, 스테로이드성 여드름이 생길 수 있으므로 반드시 6~7등급의 약한 외용제만 단기간 사용해야 합니다."
+        )
+    # 4. 임신 · 수유 · 영유아 안전 주의 질문
+    elif any(k in q for k in ["임신", "임산부", "수유", "아기", "유아", "소아", "어린이"]):
+        answer = (
+            "임신·수유 중이거나 영유아·소아 환자는 피부 면적 대비 약물 흡수율이 높고 태아·영아 안전성 등급(식약처 DUR 임부금기 기준) 확인이 필수적입니다. "
+            "기존에 처방받은 연고나 먹는 항히스타민제라도 임의로 재사용하지 마시고, 반드시 산부인과·소아청소년과 또는 피부과 전문의 확인 후 사용하시기 바랍니다."
+        )
+    # 5. FTU 정량 도포법 · 눈 주위·점막 접촉 대처 질문
     elif any(k in q for k in ["얼마나", "정량", "ftu", "양", "두껍", "눈", "입술", "들어가"]):
         answer = (
-            f"[{part}] 부위 연고({meds_str}) 도포 시에는 검지 손가락 끝마디 한 줄(1 FTU ≈ 0.5g) 기준의 권장 정량만 얇게 펴 바르세요. "
+            f"[{part}] 부위 연고({meds_str}) 도포 시에는 검지 손가락 끝마디 한 줄(1 FTU ≈ 0.5g, 어른 손바닥 두 장 넓이 기준)의 권장 정량만 얇게 펴 바르세요. "
             f"약물이 눈이나 입술 점막에 닿았을 경우 즉시 흐르는 미온수나 식염수로 10분 이상 충분히 씻어내고, 따가움이나 시야 흐림이 지속되면 즉시 안과·피부과 진료를 받으셔야 합니다."
         )
-    # 3. 경구 항히스타민제(먹는 약) 복용법 · 졸음·음주 주의 질문
+    # 6. 경구 항히스타민제(먹는 약) 복용법 · 졸음·음주 주의 질문
     elif any(k in q for k in ["먹는", "알약", "정", "졸음", "졸려", "술", "음주", "에바스텔", "지르텍", "씨잘", "식후"]):
         answer = (
             f"보유하신 경구 항히스타민제({meds_str})는 가려움 완화에 도움을 주며, 2세대 제제라도 개인에 따라 졸음이나 나른함이 나타날 수 있습니다. "
             f"운전이나 정밀 기계 조작 전에는 복용을 주의하시고, 복용 기간 중 음주는 진정 작용을 높일 수 있으므로 반드시 피하시기 바랍니다."
         )
-    # 4. 선크림·보습제·세안 순서 질문
-    elif any(k in q for k in ["선크림", "자외선", "보습", "세안", "순서", "화장"]):
+    # 7. 선크림·자외선·세안 질문
+    elif any(k in q for k in ["선크림", "자외선", "세안", "화장", "샤워"]):
         answer = (
-            f"[{disease}] 관리 시에는 미온수로 약산성 세안을 한 뒤 3분 이내에 무향료 보습제를 먼저 충분히 바르세요. "
+            f"[{disease}] 관리 시에는 미온수로 약산성 세안을 한 뒤 무향료 보습제를 먼저 바르세요. "
             f"처방 연고({meds_str})는 보습제 흡수 10~15분 후 환부에만 얇게 펴 바르고, 외출 시 자외선 차단제는 연고가 완전히 흡수된 뒤 덧바르는 것이 안전합니다."
         )
-    # 5. 스테로이드 중단·감량 시점 질문
-    elif any(k in q for k in ["중단", "언제까지", "끊", "감량", "기간", "오래"]):
+    # 8. 스테로이드 중단·감량 시점 질문
+    elif any(k in q for k in ["중단", "언제까지", "끊", "감량", "기간", "오래", "내성", "리바운드"]):
         answer = (
             f"국소 스테로이드 외용제는 보통 1~2주 이내 단기 사용을 원칙으로 합니다. "
             f"[{disease}]의 붉은기와 가려움이 가라앉으면 갑자기 끊기보다 도포 횟수를 격일로 줄이며 보습제 위주로 전환하는 것이 리바운드(재발) 예방에 도움이 됩니다."
         )
-    # 6. 가려움·냉찜질·응급 대처 질문
-    elif any(k in q for k in ["가려", "찜질", "긁", "진물", "병원", "응급"]):
+    # 9. 가려움·냉찜질·응급 대처 질문
+    elif any(k in q for k in ["가려", "찜질", "긁", "진물", "병원", "응급", "열", "수포"]):
         answer = (
             f"[{part}] 부위가 심하게 가려울 때는 손으로 긁지 마시고 깨끗한 거즈에 차가운 식염수나 냉수를 적셔 5~10분간 가볍게 냉찜질해 주세요. "
-            f"만약 진물, 고름, 열감이 동반되거나 범위가 급격히 퍼진다면 즉시 피부과 전문의 진료를 받으셔야 합니다."
+            f"만약 진물, 고름, 고열이 동반되거나 범위가 급격히 퍼진다면 즉시 피부과 전문의 진료를 받으셔야 합니다."
         )
-    # 7. 기본 리포트 종합 답변
-    else:
+    # 10. 기본 답변 (분석 리포트 유무에 따라 자연스럽게 분기)
+    elif has_report:
         answer = (
             f"분석된 '{disease}' 소견 및 보유 의약품({meds_str}) 기준으로 안내해 드립니다. "
             f"권장 FTU 정량을 지켜 [{part}] 환부에만 국소 도포하시고, 보습 관리와 처방 복약 스케줄을 병행해 주세요. "
             f"증상이 1주 이상 호전되지 않으면 출력하신 진료용 PDF 리포트를 지참해 피부과 전문의와 상담하시기 바랍니다."
         )
+    else:
+        answer = (
+            "현재 선택된 분석 리포트가 없어 일반 피부 · 복약 안전 기준으로 안내해 드립니다. "
+            "연고는 환부를 깨끗이 씻고 보습제를 바른 뒤 권장 정량(1 FTU ≈ 0.5g)만큼 얇게 펴 바르는 것이 원칙이며, "
+            "좌측 '1. 피부 병변 문진'에서 부위와 보유 약물을 입력해 분석하시면 맞춤형 DUR 경고와 적정 도포량을 정확히 계산해 드립니다."
+        )
 
     return {
         "answer": answer,
-        "referenced_context": f"{disease} · {part} · {meds_str}",
+        "referenced_context": referenced_context,
     }
