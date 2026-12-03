@@ -550,3 +550,58 @@ button:active:not(:disabled) {
   text-overflow: ellipsis;
   pointer-events: none;
 }
+
+/* PC 화면에서는 모바일 전용 카테고리 바 숨김 */
+.mobile-cat-bar {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .mobile-cat-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.4rem;
+    position: sticky;
+    top: 0;
+    z-index: 900;
+    background: rgba(248, 250, 252, 0.95);
+    backdrop-filter: blur(8px);
+    padding: 0.55rem 0.75rem;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .mobile-cat-btn {
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #475569;
+    border-radius: 10px;
+    padding: 0.52rem 0.3rem;
+    font-size: 0.79rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .mobile-cat-btn.active {
+    background: #0d6efd;
+    color: #ffffff;
+    border-color: #0d6efd;
+    box-shadow: 0 3px 10px rgba(13, 110, 253, 0.22);
+  }
+
+  /* 모바일에서 현재 선택되지 않은 카테고리 섹션만 숨김 */
+  .mobile-view-form .m-sec-guide,
+  .mobile-view-form .m-sec-safety {
+    display: none !important;
+  }
+
+  .mobile-view-guide .m-sec-form,
+  .mobile-view-guide .m-sec-safety {
+    display: none !important;
+  }
+
+  .mobile-view-safety .m-sec-form,
+  .mobile-view-safety .m-sec-guide {
+    display: none !important;
+  }
+}

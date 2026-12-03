@@ -57,6 +57,30 @@ const SAMPLE_CASES = [
   },
 ];
 
+const WORKFLOW_STEPS = [
+  {
+    num: "1",
+    color: "#0d6efd",
+    bg: "#dbeafe",
+    title: "AI 병변 시각화",
+    sub: "ResNet50 분석 + Grad-CAM 근거",
+  },
+  {
+    num: "2",
+    color: "#0f766e",
+    bg: "#ccfbf1",
+    title: "DUR · 응급 검증",
+    sub: "부위별 금기·중복·레드플래그 탐지",
+  },
+  {
+    num: "3",
+    color: "#b45309",
+    bg: "#fef3c7",
+    title: "정량 · 진료 준비",
+    sub: "FTU 도포량·음성 알림·보호자 공유",
+  },
+];
+
 const TARGET_DISEASES = [
   { name: "지루성 피부염", tag: "피지·각질", desc: "두피·안면부 홍반과 노란 인설 동반" },
   { name: "아토피 피부염", tag: "만성·소양", desc: "극심한 가려움과 건조·태선화 병변" },
@@ -103,7 +127,6 @@ const AGGRAVATING_FACTORS = [
   { title: "🍔 고당분·음주·수면부족", tip: "피지 분비 및 히스타민 염증 반응 악화 유발" },
 ];
 
-// [추가] 자주 묻는 질문(FAQ) 데이터
 const FAQ_ITEMS = [
   {
     q: "피부 사진 없이 증상만 입력해도 이용할 수 있나요?",
@@ -123,16 +146,115 @@ const FAQ_ITEMS = [
   },
 ];
 
-export default function MainWelcomePanel({ onApplySample }) {
+export default function MainWelcomePanel({ onApplySample, onUploadClick }) {
   const [guideTab, setGuideTab] = useState("workflow");
-  // [추가] FAQ 아코디언 열림 상태
   const [openFaq, setOpenFaq] = useState(null);
+
+  const handleQuickUpload = () => {
+    if (typeof onUploadClick === "function") {
+      onUploadClick();
+      return;
+    }
+    const fileInput =
+      document.querySelector('input[type="file"][accept*="image"]') ||
+      document.querySelector('input[type="file"]');
+    if (fileInput) {
+      fileInput.scrollIntoView({ behavior: "smooth", block: "center" });
+      fileInput.click();
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
 
   return (
     <>
-      <div className="card" style={{ padding: "1.5rem" }}>
+      <style>{`
+        .mg-hero-cta {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 0.45rem;
+          background: linear-gradient(135deg, #0d6efd 0%, #0a4296 100%);
+          color: #ffffff;
+          border: none;
+          border-radius: 10px;
+          padding: 0.62rem 1.05rem;
+          font-size: 0.85rem;
+          font-weight: 700;
+          cursor: pointer;
+          box-shadow: 0 4px 12px rgba(13, 110, 253, 0.24);
+          transition: transform 0.14s ease, box-shadow 0.14s ease;
+          white-space: nowrap;
+        }
+        .mg-hero-cta:hover {
+          transform: translateY(-1px);
+          box-shadow: 0 6px 16px rgba(13, 110, 253, 0.32);
+        }
+        .mg-sample-btn {
+          text-align: left;
+          background: #ffffff;
+          border: 1.5px solid #dbeafe;
+          border-radius: 12px;
+          padding: 0.85rem 0.95rem;
+          cursor: pointer;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+          transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+          word-break: keep-all;
+        }
+        .mg-sample-btn:hover {
+          transform: translateY(-2px);
+          border-color: #0d6efd;
+          background: #f8fbff;
+          box-shadow: 0 8px 18px rgba(13, 110, 253, 0.12);
+        }
+        .mg-sample-btn:hover .mg-sample-arrow {
+          background: #0d6efd;
+          color: #ffffff;
+        }
+        .mg-sample-arrow {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.2rem;
+          margin-top: 0.55rem;
+          align-self: flex-start;
+          font-size: 0.72rem;
+          font-weight: 700;
+          color: #0d6efd;
+          background: #eff6ff;
+          padding: 0.2rem 0.55rem;
+          border-radius: 999px;
+          transition: background-color 0.15s ease, color 0.15s ease;
+        }
+        @media (max-width: 860px) {
+          .mg-subtab-group {
+            width: 100%;
+            display: grid !important;
+            grid-template-columns: repeat(3, 1fr);
+          }
+          .mg-subtab-group button {
+            padding: 0.42rem 0.25rem !important;
+            font-size: 0.74rem !important;
+            text-align: center;
+            white-space: nowrap;
+          }
+        }
+      `}</style>
+
+      <div className="card m-sec-guide" style={{ padding: "1.4rem" }}>
         {/* 상단 배지 및 탭 전환 버튼 */}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.6rem", marginBottom: "0.9rem" }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: "0.6rem",
+            marginBottom: "0.95rem",
+          }}
+        >
           <span
             style={{
               background: "#eff6ff",
@@ -147,7 +269,17 @@ export default function MainWelcomePanel({ onApplySample }) {
             AI 피부 스크리닝 · 복약 도우미
           </span>
 
-          <div style={{ display: "flex", background: "#f1f5f9", padding: "0.22rem", borderRadius: "10px", gap: "0.25rem", flexWrap: "wrap" }}>
+          <div
+            className="mg-subtab-group"
+            style={{
+              display: "flex",
+              background: "#f1f5f9",
+              padding: "0.22rem",
+              borderRadius: "10px",
+              gap: "0.25rem",
+              flexWrap: "wrap",
+            }}
+          >
             <button
               type="button"
               onClick={() => setGuideTab("workflow")}
@@ -204,101 +336,182 @@ export default function MainWelcomePanel({ onApplySample }) {
 
         {guideTab === "workflow" ? (
           <>
-            <h2 style={{ margin: "0 0 0.4rem 0", fontSize: "1.26rem", color: "#0f172a" }}>
-              병변 사진을 업로드하고 맞춤형 복약 가이드를 받아보세요
-            </h2>
-            <p style={{ margin: "0 0 1.1rem 0", fontSize: "0.88rem", color: "#475569", lineHeight: 1.55 }}>
-              환부 이미지와 자각 증상, 보유 의약품을 입력하면 시각적 근거(Grad-CAM) 분석부터 식약처 DUR 안전 검증, 정량 도포(FTU) 안내까지 한 번에 생성됩니다.
-            </p>
-
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(185px, 1fr))", gap: "0.75rem", marginBottom: "1.1rem" }}>
-              <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "12px", padding: "0.9rem" }}>
-                <div style={{ fontSize: "1.2rem", marginBottom: "0.25rem" }}>🔬</div>
-                <strong style={{ fontSize: "0.88rem", color: "#0a4296", display: "block", marginBottom: "0.2rem" }}>
-                  1. AI 사진 분석 (히트맵)
-                </strong>
-                <div style={{ fontSize: "0.8rem", color: "#475569", lineHeight: 1.45 }}>
-                  ResNet50 모델로 5대 피부 질환을 예측하고 Grad-CAM 히트맵으로 근거 부위를 시각화합니다.
-                </div>
+            {/* 1. 상단 히어로 배너 */}
+            <div
+              style={{
+                background: "linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%)",
+                border: "1px solid #dbeafe",
+                borderRadius: "14px",
+                padding: "1.2rem 1.25rem",
+                marginBottom: "0.95rem",
+                wordBreak: "keep-all",
+              }}
+            >
+              <div style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap", marginBottom: "0.55rem" }}>
+                <span
+                  style={{
+                    fontSize: "0.7rem",
+                    fontWeight: 700,
+                    color: "#1e40af",
+                    background: "#ffffff",
+                    border: "1px solid #bfdbfe",
+                    padding: "0.14rem 0.55rem",
+                    borderRadius: "999px",
+                  }}
+                >
+                  ResNet50 · Grad-CAM XAI
+                </span>
+                <span
+                  style={{
+                    fontSize: "0.7rem",
+                    fontWeight: 700,
+                    color: "#0f766e",
+                    background: "#ffffff",
+                    border: "1px solid #99f6e4",
+                    padding: "0.14rem 0.55rem",
+                    borderRadius: "999px",
+                  }}
+                >
+                  식약처 DUR · FTU 정량
+                </span>
               </div>
 
-              <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "12px", padding: "0.9rem" }}>
-                <div style={{ fontSize: "1.2rem", marginBottom: "0.25rem" }}>🛡️</div>
-                <strong style={{ fontSize: "0.88rem", color: "#0f766e", display: "block", marginBottom: "0.2rem" }}>
-                  2. 약물 부작용 · 응급 체크
-                </strong>
-                <div style={{ fontSize: "0.8rem", color: "#475569", lineHeight: 1.45 }}>
-                  부위별 금기 약물, 개인 알레르기·기저질환 교차 검증, 응급 레드플래그를 즉시 탐지합니다.
-                </div>
-              </div>
+              <h2 style={{ margin: "0 0 0.4rem 0", fontSize: "1.22rem", color: "#0f172a", lineHeight: 1.38 }}>
+                병변 사진 한 장으로 AI 피부 스크리닝부터 안전한 복약 가이드까지
+              </h2>
+              <p style={{ margin: "0 0 0.9rem 0", fontSize: "0.85rem", color: "#475569", lineHeight: 1.55 }}>
+                환부 이미지와 증상·보유 약물을 입력하면 AI 근거 시각화와 부위별 금기 약물 검증, 적정 연고 도포량을 한 번에 안내합니다.
+              </p>
 
-              <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "12px", padding: "0.9rem" }}>
-                <div style={{ fontSize: "1.2rem", marginBottom: "0.25rem" }}>💊</div>
-                <strong style={{ fontSize: "0.88rem", color: "#b45309", display: "block", marginBottom: "0.2rem" }}>
-                  3. 연고 정량 · 진료 준비
-                </strong>
-                <div style={{ fontSize: "0.8rem", color: "#475569", lineHeight: 1.45 }}>
-                  부위별 연고 적정 도포량 계산, 음성 복약 알림, 진료용 PDF 및 보호자 공유를 지원합니다.
-                </div>
-              </div>
+              <button type="button" className="mg-hero-cta" onClick={handleQuickUpload}>
+                <span>📸 병변 사진 바로 올리기</span>
+              </button>
             </div>
 
-            {onApplySample && (
-              <div style={{ marginBottom: "1rem" }}>
-                <div style={{ fontSize: "0.84rem", fontWeight: 700, color: "#1e293b", marginBottom: "0.5rem" }}>
-                  🧪 1초 빠른 체험 (예시 증상 자동 입력)
+            {/* 2. 가로형 압축 스텝 바 */}
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(175px, 1fr))",
+                gap: "0.55rem",
+                background: "#f8fafc",
+                border: "1px solid #e2e8f0",
+                borderRadius: "11px",
+                padding: "0.65rem 0.85rem",
+                marginBottom: "1.05rem",
+              }}
+            >
+              {WORKFLOW_STEPS.map((st) => (
+                <div key={st.num} style={{ display: "flex", alignItems: "center", gap: "0.55rem" }}>
+                  <span
+                    style={{
+                      width: "22px",
+                      height: "22px",
+                      borderRadius: "999px",
+                      background: st.bg,
+                      color: st.color,
+                      fontSize: "0.75rem",
+                      fontWeight: 800,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      flexShrink: 0,
+                    }}
+                  >
+                    {st.num}
+                  </span>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: "0.81rem", fontWeight: 700, color: "#1e293b", lineHeight: 1.25 }}>
+                      {st.title}
+                    </div>
+                    <div style={{ fontSize: "0.72rem", color: "#64748b", lineHeight: 1.3 }}>
+                      {st.sub}
+                    </div>
+                  </div>
                 </div>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: "0.7rem" }}>
+              ))}
+            </div>
+
+            {/* 3. 강조된 인터랙티브 1초 빠른 체험 카드 */}
+            {onApplySample && (
+              <div style={{ marginBottom: "0.9rem" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: "0.4rem",
+                    marginBottom: "0.5rem",
+                  }}
+                >
+                  <span style={{ fontSize: "0.85rem", fontWeight: 800, color: "#0f172a" }}>
+                    🧪 1초 빠른 체험 (클릭 시 증상·약물 자동 입력)
+                  </span>
+                  <span style={{ fontSize: "0.73rem", color: "#64748b" }}>
+                    사진 없이도 시연 가능
+                  </span>
+                </div>
+
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(225px, 1fr))", gap: "0.7rem" }}>
                   {SAMPLE_CASES.map((sc) => (
                     <button
                       key={sc.id}
                       type="button"
+                      className="mg-sample-btn"
                       onClick={() => onApplySample({ ...sc.data, title: sc.title })}
-                      style={{
-                        textAlign: "left",
-                        background: "#ffffff",
-                        border: "1px solid #cbd5e1",
-                        borderRadius: "12px",
-                        padding: "0.8rem 0.95rem",
-                        cursor: "pointer",
-                      }}
                     >
-                      <span
-                        style={{
-                          display: "inline-block",
-                          fontSize: "0.7rem",
-                          fontWeight: 700,
-                          color: sc.badgeColor,
-                          background: sc.badgeBg,
-                          padding: "0.15rem 0.5rem",
-                          borderRadius: "999px",
-                          marginBottom: "0.3rem",
-                        }}
-                      >
-                        {sc.badge}
-                      </span>
-                      <div style={{ fontWeight: 700, fontSize: "0.86rem", color: "#0f172a", marginBottom: "0.18rem" }}>
-                        {sc.title} →
+                      <div>
+                        <span
+                          style={{
+                            display: "inline-block",
+                            fontSize: "0.7rem",
+                            fontWeight: 700,
+                            color: sc.badgeColor,
+                            background: sc.badgeBg,
+                            padding: "0.15rem 0.5rem",
+                            borderRadius: "999px",
+                            marginBottom: "0.35rem",
+                          }}
+                        >
+                          {sc.badge}
+                        </span>
+                        <div style={{ fontWeight: 700, fontSize: "0.86rem", color: "#0f172a", marginBottom: "0.22rem", lineHeight: 1.35 }}>
+                          {sc.title}
+                        </div>
+                        <div style={{ fontSize: "0.76rem", color: "#64748b", lineHeight: 1.4 }}>
+                          {sc.desc}
+                        </div>
                       </div>
-                      <div style={{ fontSize: "0.76rem", color: "#64748b", lineHeight: 1.4 }}>{sc.desc}</div>
+
+                      <span className="mg-sample-arrow">바로 체험하기 ↗</span>
                     </button>
                   ))}
                 </div>
               </div>
             )}
 
+            {/* 4. 컴팩트 인라인 촬영 팁 */}
             <div
               style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "0.45rem",
                 background: "#f0fdf4",
                 border: "1px solid #bbf7d0",
-                borderRadius: "10px",
-                padding: "0.75rem 0.95rem",
-                fontSize: "0.82rem",
+                borderRadius: "9px",
+                padding: "0.55rem 0.8rem",
+                fontSize: "0.78rem",
                 color: "#166534",
-                lineHeight: 1.5,
+                lineHeight: 1.4,
+                wordBreak: "keep-all",
               }}
             >
-              <strong>📸 촬영 팁:</strong> 밝은 실내 조명 아래에서 병변 중심부가 선명하게 보이도록 촬영해 주세요. 처방전이 있다면 좌측 <strong>[📄 처방전 OCR 자동입력]</strong>으로 약품명을 바로 불러올 수 있습니다.
+              <span style={{ flexShrink: 0 }}>📸</span>
+              <span>
+                <strong>촬영 팁:</strong> 밝은 실내 조명에서 초점을 맞춰 촬영하고, 처방전은{" "}
+                <strong>[📄 처방전 OCR 자동입력]</strong>으로 바로 불러오세요.
+              </span>
             </div>
           </>
         ) : guideTab === "routine" ? (
@@ -403,8 +616,8 @@ export default function MainWelcomePanel({ onApplySample }) {
         )}
       </div>
 
-      {/* [추가] 자주 묻는 질문 (FAQ) 아코디언 카드 */}
-      <div className="card" style={{ padding: "1.25rem 1.5rem" }}>
+      {/* 자주 묻는 질문 (FAQ) 아코디언 카드 */}
+      <div className="card m-sec-safety" style={{ padding: "1.25rem 1.5rem" }}>
         <div style={{ fontSize: "0.92rem", fontWeight: 800, color: "#0f172a", marginBottom: "0.75rem" }}>
           ❓ 자주 묻는 질문 (FAQ)
         </div>
@@ -438,6 +651,7 @@ export default function MainWelcomePanel({ onApplySample }) {
                     fontSize: "0.85rem",
                     fontWeight: 700,
                     color: "#0f172a",
+                    wordBreak: "keep-all",
                   }}
                 >
                   <span>Q. {item.q}</span>
@@ -454,6 +668,7 @@ export default function MainWelcomePanel({ onApplySample }) {
                       lineHeight: 1.55,
                       borderTop: "1px solid #e2e8f0",
                       paddingTop: "0.65rem",
+                      wordBreak: "keep-all",
                     }}
                   >
                     {item.a}

@@ -98,6 +98,7 @@ export default function App() {
   const [report, setReport] = useState(null);
   const [sampleNotice, setSampleNotice] = useState("");
   const [toastMsg, setToastMsg] = useState("");
+  const [mobileTab, setMobileTab] = useState("form");
   const triggerToast = (msg) => {
   setToastMsg(msg);
   window.clearTimeout(window.__mediguideToastTimer);
@@ -462,6 +463,7 @@ export default function App() {
     const label = sample.title || "선택한 예시";
     setSampleNotice(`'${label}' 문진이 입력되었습니다. 아래 버튼을 눌러 분석을 시작해 보세요.`);
     triggerToast(`✅ '${label}' 증상이 입력되었습니다`);
+    setMobileTab("form");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -633,7 +635,7 @@ export default function App() {
   const activeScheduleCount = schedules.filter((s) => s.is_active).length;
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell mobile-view-${mobileTab}`}>
       {/* 실시간 복약·도포 알람 토스트 배너 */}
       {activeAlertBanner && (
         <div className="no-print" style={{ background: "#0d6efd", color: "#fff", padding: "0.75rem 1.25rem", display: "flex", justifyContent: "space-between", alignItems: "center", fontWeight: 600 }}>
@@ -650,6 +652,30 @@ export default function App() {
 
       {/* 상단 내비게이션 헤더 */}
       <header className="top-nav no-print">
+        {/* 모바일 전용 카테고리 탭 바 (PC에서는 숨김) */}
+      <nav className="mobile-cat-bar no-print" aria-label="모바일 화면 카테고리">
+        <button
+          type="button"
+          className={`mobile-cat-btn ${mobileTab === "form" ? "active" : ""}`}
+          onClick={() => setMobileTab("form")}
+        >
+          🩺 문진 · 분석
+        </button>
+        <button
+          type="button"
+          className={`mobile-cat-btn ${mobileTab === "guide" ? "active" : ""}`}
+          onClick={() => setMobileTab("guide")}
+        >
+          🚀 가이드 · 체험
+        </button>
+        <button
+          type="button"
+          className={`mobile-cat-btn ${mobileTab === "safety" ? "active" : ""}`}
+          onClick={() => setMobileTab("safety")}
+        >
+          🛡️ 안전 · FAQ
+        </button>
+      </nav>
         <div className="brand-box">
           <div className="brand-logo">🩺</div>
           <div>
