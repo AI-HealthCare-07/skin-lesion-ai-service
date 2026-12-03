@@ -946,7 +946,8 @@ export default function App() {
                       onChange={(e) => setSymptoms(e.target.value)}
                     />
 
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.45rem" }}>
+                    <span className="mg-chip-hint">자주 나타나는 증상 빠른 선택 (클릭 시 추가·해제)</span>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
                       {QUICK_SYMPTOM_CHIPS.map((sym) => {
                         const isSelected = symptoms
                           .split(",")
@@ -1013,8 +1014,10 @@ export default function App() {
                       value={medications}
                       onChange={(e) => setMedications(e.target.value)}
                     />
-                    {/* 다빈도 피부과 처방약 원클릭 빠른 추가 칩 */}
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.45rem" }}>
+                    <span className="mg-chip-hint">자주 쓰는 예시 의약품 (클릭 시 입력란에 자동 추가)</span>
+                   {/* 다빈도 피부과 처방약 원클릭 빠른 추가 칩 */}
+                    <span className="mg-chip-hint">자주 쓰는 예시 의약품 (클릭 시 입력란에 자동 추가·해제)</span>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
                       {QUICK_MED_CHIPS.map((med) => {
                         const isSelected = medications
                           .split(",")
@@ -1650,7 +1653,7 @@ export default function App() {
               userSelect: "none",
             }}
           >
-            <span>💬 AI 복약 · 생활 Q&A 상담 열기 / 접기</span>
+            <span>💬 AI 복약 · 생활 Q&A 상담</span>
           </summary>
           <div style={{ marginTop: "0.65rem" }}>
             <ReportChatBox report={report} bodyPart={bodyPart} />

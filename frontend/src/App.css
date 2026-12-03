@@ -605,3 +605,23 @@ button:active:not(:disabled) {
     display: none !important;
   }
 }
+
+/* 문진 폼 빠른 선택 칩 가독성 및 활성 상태 구분 */
+.mg-chip-hint {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #64748b;
+  margin: 0.45rem 0 0.3rem 0;
+}
+
+.mg-chip-btn {
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+}
+
+.mg-chip-btn.active {
+  background: #eff6ff !important;
+  color: #0d6efd !important;
+  border-color: #93c5fd !important;
+  font-weight: 700 !important;
+}

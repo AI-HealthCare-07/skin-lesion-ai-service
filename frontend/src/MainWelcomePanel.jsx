@@ -7,7 +7,7 @@ const SAMPLE_CASES = [
     badgeColor: "#b45309",
     badgeBg: "#fef3c7",
     title: "안면부 홍반 + 초강력 스테로이드 연고",
-    desc: "얼굴 부위와 1등급 스테로이드(더모베이트) 조합 시 식약처 DUR 안전 경고를 즉시 확인합니다.",
+    desc: "얼굴 부위와 1등급 스테로이드(더모베이트) 조합 시 식약처 의약품 안전 경고를 즉시 확인합니다.",
     data: {
       bodyPart: "FACE",
       symptoms: "홍반, 각질, 가려움",
@@ -21,11 +21,11 @@ const SAMPLE_CASES = [
   },
   {
     id: "emergency_flag",
-    badge: "응급 트리아제 체험",
+    badge: "응급 위험 징후 체험",
     badgeColor: "#b91c1c",
     badgeBg: "#fee2e2",
     title: "고열 · 광범위 수포 · 심한 통증",
-    desc: "레드플래그 응급 증상 입력 시 최상단 적색 경보 배너 및 주변 응급실 연계를 확인합니다.",
+    desc: "즉시 진료가 필요한 위험 증상 입력 시 최상단 적색 경보 배너 및 주변 응급실 연계를 확인합니다.",
     data: {
       bodyPart: "TRUNK",
       symptoms: "광범위 수포, 진물, 고열, 심한 화끈거림",
@@ -43,7 +43,7 @@ const SAMPLE_CASES = [
     badgeColor: "#1d4ed8",
     badgeBg: "#dbeafe",
     title: "팔 습진 + 1등급·5등급 스테로이드 중복 보유",
-    desc: "강도가 다른 외용 스테로이드 2종 동시 입력 시 동일 효능군 중복 경고와 1~7등급 게이지 차이를 비교합니다.",
+    desc: "강도가 다른 외용 스테로이드 2종 동시 입력 시 동일 성분군 중복 경고와 1~7등급 강도 차이를 비교합니다.",
     data: {
       bodyPart: "ARM",
       symptoms: "홍반(붉어짐), 각질·인설, 심한 가려움",
@@ -62,22 +62,22 @@ const WORKFLOW_STEPS = [
     num: "1",
     color: "#0d6efd",
     bg: "#dbeafe",
-    title: "AI 병변 시각화",
-    sub: "ResNet50 분석 + Grad-CAM 근거",
+    title: "AI 병변 부위 분석",
+    sub: "딥러닝 분석 · 의심 부위 하이라이트",
   },
   {
     num: "2",
     color: "#0f766e",
     bg: "#ccfbf1",
-    title: "DUR · 응급 검증",
-    sub: "부위별 금기·중복·레드플래그 탐지",
+    title: "약물 안전 · 응급 체크",
+    sub: "부위별 금기·중복·위험 징후 탐지",
   },
   {
     num: "3",
     color: "#b45309",
     bg: "#fef3c7",
-    title: "정량 · 진료 준비",
-    sub: "FTU 도포량·음성 알림·보호자 공유",
+    title: "연고 적정량 · 진료 준비",
+    sub: "부위별 권장량·음성 알림·가족 공유",
   },
 ];
 
@@ -106,10 +106,10 @@ const DAILY_SKIN_ROUTINES = [
   },
   {
     step: "STEP 3 · 처방 외용제 정량 도포 (보습 15분 후)",
-    badge: "1 FTU = 0.5g 준수",
+    badge: "손가락 한 마디(0.5g) 기준",
     badgeColor: "#b45309",
     badgeBg: "#fef3c7",
-    desc: "보습제가 피부에 흡수된 15분 뒤, 처방받은 연고·크림을 권장 FTU 정량만큼 병변 부위에만 얇게 도포합니다. (보습제와 섞어 바르지 않기)",
+    desc: "보습제가 피부에 흡수된 15분 뒤, 처방받은 연고·크림을 부위별 권장량(FTU)만큼 병변에만 얇게 펴 바릅니다. (보습제와 섞어 바르지 않기)",
   },
   {
     step: "STEP 4 · 외출 자외선 차단 & 야간 소양 관리",
@@ -130,10 +130,10 @@ const AGGRAVATING_FACTORS = [
 const FAQ_ITEMS = [
   {
     q: "피부 사진 없이 증상만 입력해도 이용할 수 있나요?",
-    a: "네, 가능합니다. 사진을 첨부하지 않아도 선택한 발생 부위, 자각 증상, 보유 의약품을 기반으로 식약처 DUR 안전 검증과 FTU 정량 복약 가이드를 받아보실 수 있습니다.",
+    a: "네, 가능합니다. 사진을 첨부하지 않아도 선택한 발생 부위, 자각 증상, 보유 의약품을 기반으로 식약처 의약품 안전(DUR) 검증과 부위별 연고 적정량 가이드를 받아보실 수 있습니다.",
   },
   {
-    q: "연고 도포량 기준인 '1 FTU'는 어느 정도 양인가요?",
+    q: "연고 권장량 기준인 '1 FTU(손가락 한 마디)'는 어느 정도 양인가요?",
     a: "성인 검지 손가락 끝마디 한 줄 길이로 연고를 짰을 때의 양(약 0.5g)을 1 FTU라고 하며, 보통 성인 양손바닥 넓이에 얇게 펴 바르기에 적당한 정량입니다.",
   },
   {
@@ -359,7 +359,7 @@ export default function MainWelcomePanel({ onApplySample, onUploadClick }) {
                     borderRadius: "999px",
                   }}
                 >
-                  ResNet50 · Grad-CAM XAI
+                  AI 병변 부위 시각화 (Grad-CAM)
                 </span>
                 <span
                   style={{
@@ -372,7 +372,7 @@ export default function MainWelcomePanel({ onApplySample, onUploadClick }) {
                     borderRadius: "999px",
                   }}
                 >
-                  식약처 DUR · FTU 정량
+                  식약처 의약품 안전 검증 · 연고 적정량
                 </span>
               </div>
 
@@ -576,7 +576,7 @@ export default function MainWelcomePanel({ onApplySample, onUploadClick }) {
               AI 스크리닝 주요 분석 범위 (5대 피부 질환)
             </h2>
             <p style={{ margin: "0 0 1rem 0", fontSize: "0.86rem", color: "#475569", lineHeight: 1.5 }}>
-              ResNet50 멀티모달 분류 모델이 임상에서 빈번한 5대 피부 병변의 시각적 패턴과 문진 지표를 종합 분석합니다.
+              AI 시각 분석 모델이 일상에서 흔히 나타나는 5대 피부 질환의 병변 특징과 자각 증상을 종합해 1차 참고 정보를 제공합니다.
             </p>
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(195px, 1fr))", gap: "0.65rem", marginBottom: "1rem" }}>
@@ -610,7 +610,7 @@ export default function MainWelcomePanel({ onApplySample, onUploadClick }) {
                 lineHeight: 1.55,
               }}
             >
-              <strong>🚨 즉시 응급실 내원이 필요한 레드플래그 증상:</strong> 38℃ 이상 고열, 전신으로 빠르게 번지는 물집·피부 벗겨짐, 입술·눈 점막 부종, 호흡곤란 또는 극심한 통증(8점 이상) 동반 시 자가 연고 도포를 중단하고 즉시 의료기관을 방문하세요.
+              <strong>🚨 즉시 응급실 내원이 필요한 위험(레드플래그) 증상:</strong> 38℃ 이상 고열, 전신으로 빠르게 번지는 물집·피부 벗겨짐, 입술·눈 점막 부종, 호흡곤란 또는 극심한 통증(8점 이상) 동반 시 자가 연고 도포를 중단하고 즉시 의료기관을 방문하세요.
             </div>
           </>
         )}
@@ -678,6 +678,37 @@ export default function MainWelcomePanel({ onApplySample, onUploadClick }) {
             );
           })}
         </div>
+      </div>
+      {/* 하단 좌우 높이 균형용 응급 · 전문 진료 안내 카드 */}
+      <div
+        className="card m-sec-safety"
+        style={{
+          padding: "1.05rem 1.35rem",
+          background: "linear-gradient(135deg, #fff5f5 0%, #ffffff 100%)",
+          border: "1px solid #fecaca",
+          wordBreak: "keep-all",
+        }}
+      >
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.4rem" }}>
+          <strong style={{ fontSize: "0.88rem", color: "#991b1b" }}>
+            🚨 응급 증상 발생 시 즉시 전문 진료를 받으세요
+          </strong>
+          <span
+            style={{
+              fontSize: "0.72rem",
+              fontWeight: 700,
+              color: "#b91c1c",
+              background: "#fee2e2",
+              padding: "0.18rem 0.55rem",
+              borderRadius: "999px",
+            }}
+          >
+            응급 전화 119 · 보건복지콜 129
+          </span>
+        </div>
+        <p style={{ margin: 0, fontSize: "0.79rem", color: "#7f1d1d", lineHeight: 1.5 }}>
+          고열, 급속히 번지는 물집·피부 벗겨짐, 눈·입술 부종, 호흡곤란이 동반되면 자가 연고 사용을 멈추고 가까운 응급실이나 피부과 전문의를 방문해 주세요.
+        </p>
       </div>
     </>
   );
