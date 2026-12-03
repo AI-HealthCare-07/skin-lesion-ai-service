@@ -34,13 +34,13 @@ export default function AppFooter() {
 
         <div style={{ display: "flex", gap: "0.45rem", flexWrap: "wrap" }}>
           <span style={{ background: "#eff6ff", color: "#0d6efd", padding: "0.25rem 0.6rem", borderRadius: "6px", fontWeight: 700, fontSize: "0.75rem" }}>
-            ResNet50 · Grad-CAM
+            AI 병변 시각화 (Grad-CAM)
           </span>
           <span style={{ background: "#f0fdf4", color: "#15803d", padding: "0.25rem 0.6rem", borderRadius: "6px", fontWeight: 700, fontSize: "0.75rem" }}>
-            식약처 DUR · RAG
+            식약처 의약품 안전 검증
           </span>
           <span style={{ background: "#fefce8", color: "#a16207", padding: "0.25rem 0.6rem", borderRadius: "6px", fontWeight: 700, fontSize: "0.75rem" }}>
-            FTU 정량 계산기
+            연고 적정량 계산기
           </span>
         </div>
       </div>
