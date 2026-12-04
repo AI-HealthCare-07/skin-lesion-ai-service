@@ -15,6 +15,21 @@ DERM_CLASSES = [
     {"code": "L50.9", "name": "급성 두드러기", "risk": "HIGH_URGENT"},
 ]
 
+ACUTE_OOD_KEYWORDS = [
+    "화상",
+    "데었",
+    "데였",
+    "수포",
+    "물집",
+    "진물",
+    "고열",
+    "화끈",
+    "찢어",
+    "출혈",
+    "고름",
+    "벗겨",
+]
+
 CUSTOM_WEIGHTS_PATH = os.getenv("DERM_MODEL_WEIGHTS", "ai_worker/weights/derm_resnet50.pth")
 
 
@@ -86,7 +101,20 @@ class SkinLesionGradCAM:
         heatmap = np.stack([r, g, b], axis=-1)
         return (heatmap * 255).astype(np.uint8)
 
-    def _extract_clinical_visual_prior(self, orig_img: Image.Image, body_part: str, symptoms: list) -> torch.Tensor:
+    def _detect_acute_signs(self, symptoms: list, user_memo: str = "", pain_score: int = 0):
+        """급성 화상·물집·진물·고통증 등 5대 만성 피부질환 외 응급 감별 징후 확인"""
+        combined = f"{' '.join(symptoms or [])} {user_memo or ''}".strip()
+        matched = list(dict.fromkeys([kw for kw in ACUTE_OOD_KEYWORDS if kw in combined]))
+        severe_pain = int(pain_score or 0) >= 8
+        return (bool(matched) or severe_pain), matched, severe_pain
+
+    def _extract_clinical_visual_prior(
+        self,
+        orig_img: Image.Image,
+        body_part: str,
+        symptoms: list,
+        is_acute_red_flag: bool = False,
+    ) -> torch.Tensor:
         """병변 이미지 색채/텍스처 통계 + 문진 증상·발생 부위 기반 임상 사전 확률 보정치 산출"""
         img_small = np.array(orig_img.resize((128, 128)), dtype=np.float32) / 255.0
         center = img_small[32:96, 32:96]
@@ -96,39 +124,43 @@ class SkinLesionGradCAM:
         texture_std = float(np.std(center))
 
         # 클래스 순서: [0: 접촉성 피부염, 1: 아토피 피부염, 2: 지루성 피부염, 3: 건선, 4: 급성 두드러기]
-        prior = np.array([0.20, 0.20, 0.20, 0.15, 0.15], dtype=np.float32)
+        prior = np.array([0.20, 0.20, 0.20, 0.20, 0.20], dtype=np.float32)
+
+        # 급성 화상·수포·고통증 징후가 있을 때는 5대 만성 피부질환에 인위적 가중치를 부여하지 않음
+        if is_acute_red_flag:
+            return torch.tensor(prior, dtype=torch.float32, device=self.device)
 
         # 1. 영상 바이오마커 반영
         if erythema > 0.12:
-            prior[0] += 0.35  # 홍반이 뚜렷하면 접촉성/급성 염증 가중
-            prior[4] += 0.25
+            prior[0] += 0.30  # 홍반이 뚜렷하면 접촉성/염증 가중
+            prior[4] += 0.15
         if texture_std > 0.14:
             prior[2] += 0.35  # 각질·경계 대비가 크면 지루성 피부염/건선 가중
             prior[3] += 0.30
 
-        # 2. 발생 부위 임상 가중치
+        # 2. 발생 부위 임상 가중치 (프론트엔드 부위 코드 전체 호환)
         bp = (body_part or "").upper()
         if bp == "FACE":
             prior[2] += 0.55  # 안면부 호발: 지루성 피부염, 접촉성 피부염
             prior[0] += 0.30
-        elif bp in ("ARM", "LEG"):
-            prior[1] += 0.45  # 사지 굴곡부 호발: 아토피 피부염, 건선
-            prior[3] += 0.35
+        elif bp in ("ARM", "LEG", "UPPER_EXTREMITY", "LOWER_EXTREMITY", "INTERTRIGINUOUS"):
+            prior[1] += 0.45  # 사지·접히는 부위 호발: 아토피 피부염, 접촉성 피부염
+            prior[0] += 0.25
         elif bp == "HANDS_FEET":
             prior[0] += 0.55  # 손/발 접촉성 피부염 호발
         elif bp == "TRUNK":
-            prior[4] += 0.45  # 몸통 팽진/두드러기, 건선
-            prior[3] += 0.30
+            prior[3] += 0.35  # 몸통 판상 병변/두드러기
+            prior[4] += 0.25
 
         # 3. 자각 증상 키워드 가중치
         sym_text = " ".join(symptoms) if symptoms else ""
         if "각질" in sym_text or "비듬" in sym_text or "피지" in sym_text:
             prior[2] += 0.65
             prior[3] += 0.35
-        if "홍반" in sym_text or "붉" in sym_text or "따가" in sym_text:
-            prior[0] += 0.45
-            prior[2] += 0.25
-        if "가려움" in sym_text or "건조" in sym_text or "진물" in sym_text:
+        if "홍반" in sym_text or "붉" in sym_text:
+            prior[0] += 0.40
+            prior[2] += 0.20
+        if "가려움" in sym_text or "건조" in sym_text:
             prior[1] += 0.50
             prior[0] += 0.25
         if "인설" in sym_text or "두꺼" in sym_text or "은백색" in sym_text:
@@ -138,9 +170,22 @@ class SkinLesionGradCAM:
 
         return torch.tensor(prior, dtype=torch.float32, device=self.device)
 
-    def predict_and_explain(self, image_path: str, body_part: str, symptoms: list) -> dict:
+    def predict_and_explain(
+        self,
+        image_path: str,
+        body_part: str,
+        symptoms: list,
+        pain_score: int = 0,
+        user_memo: str = "",
+    ) -> dict:
         orig_img = self._ensure_image_exists(image_path)
         orig_w, orig_h = orig_img.size
+
+        is_acute_red_flag, matched_keywords, severe_pain = self._detect_acute_signs(
+            symptoms=symptoms,
+            user_memo=user_memo,
+            pain_score=pain_score,
+        )
 
         input_tensor = self.preprocess(orig_img).unsqueeze(0).to(self.device)
         input_tensor.requires_grad_(True)
@@ -151,15 +196,18 @@ class SkinLesionGradCAM:
         if self.has_custom_weights:
             final_logits = raw_logits
         else:
-            # 커스텀 .pth 미적용 시 ResNet50 시각 특징 + 임상/영상 바이오마커 퓨전 및 온도 스케일링
-            clinical_prior = self._extract_clinical_visual_prior(orig_img, body_part, symptoms).unsqueeze(0)
+            clinical_prior = self._extract_clinical_visual_prior(
+                orig_img,
+                body_part,
+                symptoms,
+                is_acute_red_flag=is_acute_red_flag,
+            ).unsqueeze(0)
             final_logits = (raw_logits * 0.35 + clinical_prior * 1.45) / 0.55
 
         probs = F.softmax(final_logits, dim=1)[0]
 
         # 상위 3개 후보 질환 정렬
         top3_probs, top3_indices = torch.topk(probs, k=3)
-        # [수정] requires_grad 연결 텐서의 스칼라 변환 경고 방지를 위해 detach() 후 추출
         top1_idx = int(top3_indices[0].detach().item())
 
         # 2. Top-1 클래스 기준 Backward 수행 -> Grad-CAM 산출
@@ -167,7 +215,6 @@ class SkinLesionGradCAM:
         score = final_logits[0, top1_idx]
         score.backward()
 
-        # 채널별 가중치(Global Average Pooling) 계산
         weights = torch.mean(self.gradients, dim=(2, 3), keepdim=True)
         cam = torch.sum(weights * self.activations, dim=1).squeeze(0)
         cam = F.relu(cam).cpu().numpy()
@@ -190,13 +237,12 @@ class SkinLesionGradCAM:
         Image.fromarray(overlay_np).save(gradcam_path)
 
         primary = DERM_CLASSES[top1_idx]
-        # [수정] 확률 스칼라 추출 시 detach() 적용
         top1_conf = float(top3_probs[0].detach().item())
+        top2_conf = float(top3_probs[1].detach().item())
+        conf_margin = top1_conf - top2_conf
 
-        # 예측 확신도 및 질환 고유 위험도 종합 판정
-        dynamic_risk = primary["risk"]
-        if top1_conf >= 0.70 and primary["risk"] == "MODERATE":
-            dynamic_risk = "HIGH_URGENT"
+        # 범위 외 병변(OOD) · 고불확실성 판정 (확률 42% 미만이거나 50% 미만이면서 1·2위 격차 10%p 미만)
+        is_uncertain_ood = (top1_conf < 0.42) or (top1_conf < 0.50 and conf_margin < 0.10)
 
         top3_list = [
             {
@@ -207,17 +253,54 @@ class SkinLesionGradCAM:
             for prob, idx in zip(top3_probs, top3_indices)
         ]
 
-        symptom_desc = ", ".join(symptoms) if symptoms else "국소 홍반"
-        return {
-            "gradcam_path": gradcam_path,
-            "primary_disease_code": primary["code"],
-            "primary_disease_name": primary["name"],
-            "confidence_score": round(top1_conf, 4),
-            "risk_level": dynamic_risk,
-            "top3_candidates": top3_list,
-            "visual_finding_summary": (
+        symptom_desc = ", ".join(symptoms) if symptoms else "국소 병변"
+
+        # 4. 최종 소견 라벨 확정: 급성 외상·화상 또는 범위 외 병변일 때 5대 피부질환 오인 방지
+        if is_acute_red_flag:
+            reason_parts = []
+            if matched_keywords:
+                reason_parts.append(f"급성 징후({', '.join(matched_keywords)})")
+            if severe_pain:
+                reason_parts.append(f"극심한 통증({pain_score}/10점)")
+            reason_str = " 및 ".join(reason_parts)
+
+            final_code = "T30.0"
+            final_name = "급성 외상·화상 또는 수포성 병변 의심 (전문의 감별 필요)"
+            dynamic_risk = "EMERGENCY_ER" if (severe_pain or any(k in matched_keywords for k in ["화상", "고열", "수포", "물집"])) else "HIGH_URGENT"
+            summary_text = (
+                f"[{body_part}] 부위 병변 이미지의 중심 병소 영역에서 강한 활성도(Grad-CAM)가 관찰되었으나, "
+                f"{reason_str} 소견이 함께 확인되어 일반 5대 만성 피부질환({primary['name']} 등)으로 단정할 수 없습니다. "
+                f"화상·급성 외상·2차 감염성 수포 감별이 최우선이므로 스테로이드 자가 도포를 즉시 중단하고 전문의 또는 응급 진료를 받으세요."
+            )
+        elif is_uncertain_ood:
+            final_code = "R23.8"
+            final_name = "5대 피부질환 범위 외 · 비전형 병변 의심 (전문의 확인 권장)"
+            dynamic_risk = "HIGH_URGENT"
+            summary_text = (
+                f"[{body_part}] 부위 병변의 활성 영역(Grad-CAM)은 포착되었으나, 5대 학습 질환 간 예측 확률이 분산되어 "
+                f"(1순위 참고 '{primary['name']}' {top1_conf * 100:.1f}%, 2순위 격차 {conf_margin * 100:.1f}%p) "
+                f"외상·화상·기타 비전형 피부 질환일 가능성이 높습니다. 임의 연고 사용을 피하고 피부과 전문의 진료를 권장합니다."
+            )
+        else:
+            final_code = primary["code"]
+            final_name = primary["name"]
+            dynamic_risk = primary["risk"]
+            if top1_conf >= 0.70 and primary["risk"] == "MODERATE":
+                dynamic_risk = "HIGH_URGENT"
+            summary_text = (
                 f"[{body_part}] 부위 병변 이미지의 중심 병소 영역에서 강한 활성도(Grad-CAM)가 "
                 f"관찰되었으며, 영상 색채·텍스처 지표 및 문진 증상({symptom_desc}) 종합 시 "
                 f"'{primary['name']}'({top1_conf * 100:.1f}%) 소견이 가장 유력합니다."
-            ),
+            )
+
+        return {
+            "gradcam_path": gradcam_path,
+            "primary_disease_code": final_code,
+            "primary_disease_name": final_name,
+            "confidence_score": round(top1_conf, 4),
+            "risk_level": dynamic_risk,
+            "top3_candidates": top3_list,
+            "is_acute_red_flag": is_acute_red_flag,
+            "is_uncertain_ood": is_uncertain_ood,
+            "visual_finding_summary": summary_text,
         }

@@ -1,0 +1,511 @@
+import React, { useState } from "react";
+import { BODY_PART_LABELS, TRIAGE_LABELS, isCompletedHistoryItem } from "./intakeHelpers";
+
+export default function HistoryDashboard({
+  historyList,
+  loadingHistory,
+  onFetchHistory,
+  onStartNewAnalysis,
+  onSelectHistoryItem,
+  onDeleteHistoryItem,
+  onReanalyzeFromHistory,
+  compareIds,
+  onToggleCompare,
+  onClearCompare,
+}) {
+  const [historyOnlyCompleted, setHistoryOnlyCompleted] = useState(true);
+  const [historyBodyFilter, setHistoryBodyFilter] = useState("ALL");
+  const [historySearch, setHistorySearch] = useState("");
+  const [historyVisibleCount, setHistoryVisibleCount] = useState(6);
+
+  const completedHistoryList = historyList.filter(isCompletedHistoryItem);
+  const availableBodyParts = Array.from(
+    new Set(historyList.map((h) => h.body_part).filter(Boolean))
+  );
+
+  const mostFrequentBodyPart = (() => {
+    const targetList = completedHistoryList.length > 0 ? completedHistoryList : historyList;
+    if (targetList.length === 0) return "-";
+    const counts = {};
+    targetList.forEach((item) => {
+      if (item.body_part) {
+        counts[item.body_part] = (counts[item.body_part] || 0) + 1;
+      }
+    });
+    const topKey = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+    return topKey ? `${BODY_PART_LABELS[topKey] || topKey} (${counts[topKey]}회)` : "-";
+  })();
+
+  const recentTrendItems = [...completedHistoryList].slice(0, 6).reverse();
+
+  const filteredHistoryList = historyList.filter((item) => {
+    if (historyOnlyCompleted && !isCompletedHistoryItem(item)) return false;
+    if (historyBodyFilter !== "ALL" && item.body_part !== historyBodyFilter) return false;
+    if (historySearch.trim()) {
+      const kw = historySearch.trim().toLowerCase();
+      const diseaseText = String(item.primary_disease_name || "").toLowerCase();
+      const symptomText = (item.symptoms || []).join(", ").toLowerCase();
+      if (!diseaseText.includes(kw) && !symptomText.includes(kw)) return false;
+    }
+    return true;
+  });
+
+  const visibleHistoryList = filteredHistoryList.slice(0, historyVisibleCount);
+
+  const comparedPair = (() => {
+    if (compareIds.length !== 2) return null;
+    const found = compareIds
+      .map((id) => historyList.find((h) => h.record_id === id))
+      .filter(Boolean);
+    if (found.length !== 2) return null;
+    const sorted = [...found].sort((a, b) => {
+      const ta = new Date(String(a.created_at || "").replace(" ", "T")).getTime() || 0;
+      const tb = new Date(String(b.created_at || "").replace(" ", "T")).getTime() || 0;
+      return ta - tb;
+    });
+    return { before: sorted[0], after: sorted[1] };
+  })();
+
+  return (
+    <main style={{ maxWidth: "1280px", margin: "1.5rem auto", padding: "0 1.25rem" }}>
+      <div className="card" style={{ padding: "1.45rem" }}>
+        <div className="mg-subhero">
+          <div>
+            <span
+              style={{
+                display: "inline-block",
+                fontSize: "0.74rem",
+                fontWeight: 700,
+                color: "#0d6efd",
+                background: "#ffffff",
+                border: "1px solid #bfdbfe",
+                padding: "0.18rem 0.6rem",
+                borderRadius: "999px",
+                marginBottom: "0.45rem",
+              }}
+            >
+              피부 병변 경과 추적 · 리포트 보관함
+            </span>
+            <h2 style={{ margin: "0 0 0.28rem 0", fontSize: "1.22rem", color: "#0f172a" }}>
+              🗂️ 내 피부 스크리닝 · 복약 가이드 히스토리
+            </h2>
+            <p style={{ margin: 0, fontSize: "0.84rem", color: "#475569" }}>
+              과거 분석 리포트를 다시 열어보거나, 불필요한 기록을 정리하고 두 건의 경과를 나란히 비교해 보세요.
+            </p>
+          </div>
+          <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="btn-outline"
+              style={{ background: "#ffffff", fontWeight: 700 }}
+              onClick={onStartNewAnalysis}
+            >
+              + 새 분석 시작하기
+            </button>
+            <button
+              type="button"
+              className="btn-outline"
+              style={{ background: "#ffffff", fontWeight: 700 }}
+              onClick={onFetchHistory}
+            >
+              🔄 새로고침
+            </button>
+          </div>
+        </div>
+
+        <div className="mg-stat-grid">
+          <div className="mg-stat-card">
+            <div className="mg-stat-label">완료된 분석 리포트</div>
+            <div className="mg-stat-value" style={{ color: "#0d6efd" }}>
+              {completedHistoryList.length}건
+              <span style={{ fontSize: "0.78rem", fontWeight: 600, color: "#64748b", marginLeft: "0.35rem" }}>
+                (전체 {historyList.length}건)
+              </span>
+            </div>
+          </div>
+          <div className="mg-stat-card">
+            <div className="mg-stat-label">가장 자주 확인한 부위</div>
+            <div className="mg-stat-value">{mostFrequentBodyPart}</div>
+          </div>
+          <div className="mg-stat-card">
+            <div className="mg-stat-label">2건 경과 비교 선택</div>
+            <div className="mg-stat-value" style={{ color: compareIds.length === 2 ? "#15803d" : "#0f172a" }}>
+              {compareIds.length} / 2건 선택됨
+            </div>
+          </div>
+        </div>
+
+        {recentTrendItems.length >= 2 && (
+          <div
+            style={{
+              background: "#f8fafc",
+              border: "1px solid #e2e8f0",
+              borderRadius: "12px",
+              padding: "0.95rem 1.1rem",
+              marginBottom: "1rem",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.7rem" }}>
+              <strong style={{ fontSize: "0.88rem", color: "#0f172a" }}>
+                📈 최근 자각 증상 지수 추이 (가려움 · 통증)
+              </strong>
+              <div style={{ display: "flex", gap: "0.75rem", fontSize: "0.75rem", fontWeight: 700 }}>
+                <span style={{ color: "#0d6efd" }}>■ 가려움 (0~10)</span>
+                <span style={{ color: "#e11d48" }}>■ 통증 (0~10)</span>
+              </div>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: `repeat(${recentTrendItems.length}, minmax(72px, 1fr))`, gap: "0.55rem", alignItems: "end" }}>
+              {recentTrendItems.map((item) => {
+                const itch = Number(item.itch_score || 0);
+                const pain = Number(item.pain_score || 0);
+                const shortDate = String(item.created_at || "").slice(5, 16);
+                return (
+                  <div
+                    key={item.record_id}
+                    style={{
+                      background: "#ffffff",
+                      border: "1px solid #e2e8f0",
+                      borderRadius: "10px",
+                      padding: "0.55rem 0.45rem",
+                      textAlign: "center",
+                    }}
+                  >
+                    <div style={{ height: "64px", display: "flex", justifyContent: "center", alignItems: "flex-end", gap: "0.3rem", marginBottom: "0.35rem" }}>
+                      <div
+                        title={`가려움 ${itch}/10`}
+                        style={{
+                          width: "14px",
+                          height: `${Math.max(8, itch * 6)}px`,
+                          background: "#0d6efd",
+                          borderRadius: "4px 4px 0 0",
+                        }}
+                      />
+                      <div
+                        title={`통증 ${pain}/10`}
+                        style={{
+                          width: "14px",
+                          height: `${Math.max(8, pain * 6)}px`,
+                          background: "#e11d48",
+                          borderRadius: "4px 4px 0 0",
+                        }}
+                      />
+                    </div>
+                    <div style={{ fontSize: "0.72rem", fontWeight: 700, color: "#1e293b" }}>
+                      {itch} / {pain}
+                    </div>
+                    <div style={{ fontSize: "0.68rem", color: "#64748b", marginTop: "0.1rem" }}>
+                      {shortDate}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {comparedPair && (() => {
+          const itchDiff = Number(comparedPair.after.itch_score || 0) - Number(comparedPair.before.itch_score || 0);
+          const painDiff = Number(comparedPair.after.pain_score || 0) - Number(comparedPair.before.pain_score || 0);
+          const formatDiff = (diff) => {
+            if (diff < 0) return { text: `▼ ${Math.abs(diff)}점 완화`, color: "#15803d", bg: "#dcfce7" };
+            if (diff > 0) return { text: `▲ ${diff}점 증가`, color: "#b91c1c", bg: "#fee2e2" };
+            return { text: "변화 없음", color: "#475569", bg: "#f1f5f9" };
+          };
+          const itchBadge = formatDiff(itchDiff);
+          const painBadge = formatDiff(painDiff);
+
+          return (
+            <div
+              style={{
+                background: "#eff6ff",
+                border: "1.5px solid #93c5fd",
+                borderRadius: "14px",
+                padding: "1rem 1.15rem",
+                marginBottom: "1rem",
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
+                <strong style={{ fontSize: "0.94rem", color: "#0a4296" }}>
+                  📊 선택 기록 경과 비교 (이전 기록 → 최근 기록)
+                </strong>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", flexWrap: "wrap" }}>
+                  <span style={{ fontSize: "0.75rem", fontWeight: 700, padding: "0.2rem 0.55rem", borderRadius: "999px", background: itchBadge.bg, color: itchBadge.color }}>
+                    가려움: {itchBadge.text}
+                  </span>
+                  <span style={{ fontSize: "0.75rem", fontWeight: 700, padding: "0.2rem 0.55rem", borderRadius: "999px", background: painBadge.bg, color: painBadge.color }}>
+                    통증: {painBadge.text}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    style={{ fontSize: "0.75rem", padding: "0.22rem 0.55rem", background: "#ffffff" }}
+                    onClick={onClearCompare}
+                  >
+                    선택 해제
+                  </button>
+                </div>
+              </div>
+
+              <div className="mg-compare-grid">
+                {[
+                  { label: "이전 기록 (Before)", item: comparedPair.before },
+                  { label: "최근 기록 (After)", item: comparedPair.after },
+                ].map(({ label, item }) => (
+                  <div key={item.record_id} className="mg-compare-box">
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.35rem" }}>
+                      <span style={{ fontSize: "0.73rem", fontWeight: 800, color: "#0d6efd" }}>{label}</span>
+                      <span style={{ fontSize: "0.74rem", color: "#64748b" }}>{item.created_at}</span>
+                    </div>
+                    <div style={{ fontSize: "1rem", fontWeight: 800, color: "#0f172a", marginBottom: "0.25rem" }}>
+                      {item.primary_disease_name} ({BODY_PART_LABELS[item.body_part] || item.body_part})
+                    </div>
+                    <div style={{ fontSize: "0.8rem", color: "#475569", marginBottom: "0.35rem" }}>
+                      증상: {(item.symptoms || []).join(", ") || "기록 없음"}
+                    </div>
+                    <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "#334155" }}>
+                      가려움 {item.itch_score}/10 · 통증 {item.pain_score}/10
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
+
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: "0.65rem",
+            padding: "0.75rem 0.9rem",
+            background: "#f8fafc",
+            border: "1px solid #e2e8f0",
+            borderRadius: "10px",
+            marginBottom: "0.9rem",
+          }}
+        >
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", alignItems: "center" }}>
+            <button
+              type="button"
+              onClick={() => {
+                setHistoryBodyFilter("ALL");
+                setHistoryVisibleCount(6);
+              }}
+              style={{
+                border: historyBodyFilter === "ALL" ? "1px solid #0d6efd" : "1px solid #cbd5e1",
+                background: historyBodyFilter === "ALL" ? "#eff6ff" : "#ffffff",
+                color: historyBodyFilter === "ALL" ? "#0d6efd" : "#475569",
+                borderRadius: "999px",
+                padding: "0.25rem 0.65rem",
+                fontSize: "0.76rem",
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              전체 부위
+            </button>
+            {availableBodyParts.map((bp) => (
+              <button
+                key={bp}
+                type="button"
+                onClick={() => {
+                  setHistoryBodyFilter(bp);
+                  setHistoryVisibleCount(6);
+                }}
+                style={{
+                  border: historyBodyFilter === bp ? "1px solid #0d6efd" : "1px solid #cbd5e1",
+                  background: historyBodyFilter === bp ? "#eff6ff" : "#ffffff",
+                  color: historyBodyFilter === bp ? "#0d6efd" : "#475569",
+                  borderRadius: "999px",
+                  padding: "0.25rem 0.65rem",
+                  fontSize: "0.76rem",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                {BODY_PART_LABELS[bp] || bp}
+              </button>
+            ))}
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "0.65rem" }}>
+            <input
+              type="text"
+              className="form-control"
+              placeholder="질환명·증상 검색..."
+              value={historySearch}
+              onChange={(e) => {
+                setHistorySearch(e.target.value);
+                setHistoryVisibleCount(6);
+              }}
+              style={{ width: "185px", padding: "0.32rem 0.65rem", fontSize: "0.8rem" }}
+            />
+
+            <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontSize: "0.79rem", fontWeight: 700, color: "#334155", cursor: "pointer", whiteSpace: "nowrap" }}>
+              <input
+                type="checkbox"
+                checked={historyOnlyCompleted}
+                onChange={(e) => {
+                  setHistoryOnlyCompleted(e.target.checked);
+                  setHistoryVisibleCount(6);
+                }}
+              />
+              완료된 리포트만 보기
+            </label>
+          </div>
+        </div>
+
+        {loadingHistory ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
+            <div className="mg-skeleton" style={{ height: "74px" }} />
+            <div className="mg-skeleton" style={{ height: "74px" }} />
+            <div className="mg-skeleton" style={{ height: "74px" }} />
+          </div>
+        ) : filteredHistoryList.length === 0 ? (
+          <div style={{ padding: "2.2rem 1rem", textAlign: "center", color: "#64748b", background: "#f8fafc", borderRadius: "12px", border: "1px dashed #cbd5e1" }}>
+            조건에 맞는 진단 기록이 없습니다. 필터를 해제하거나 새 AI 스크리닝을 실행해 주세요.
+          </div>
+        ) : (
+          <>
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
+              {visibleHistoryList.map((item) => {
+                const completed = isCompletedHistoryItem(item);
+                const isCompared = compareIds.includes(item.record_id);
+                const isSevereScore = Number(item.itch_score || 0) >= 7 || Number(item.pain_score || 0) >= 7;
+
+                return (
+                  <div
+                    key={item.record_id}
+                    className={`mg-history-card${isCompared ? " selected" : ""}`}
+                  >
+                    <div style={{ flex: 1, minWidth: "240px" }}>
+                      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "0.45rem" }}>
+                        <strong style={{ fontSize: "0.98rem", color: completed ? "#0f172a" : "#64748b" }}>
+                          {completed ? item.primary_disease_name : "⏳ 분석 미완료 기록"}
+                        </strong>
+                        <span className="badge-pill badge-info">
+                          {BODY_PART_LABELS[item.body_part] || item.body_part}
+                        </span>
+                        {item.triage_level && (
+                          <span className={`badge-pill ${item.triage_level === "EMERGENCY_ER" || item.triage_level === "HIGH_URGENT" ? "badge-danger" : "badge-warn"}`}>
+                            {TRIAGE_LABELS[item.triage_level] || item.triage_level}
+                          </span>
+                        )}
+                        {isSevereScore && (
+                          <span className="badge-pill badge-danger">고강도 증상</span>
+                        )}
+                      </div>
+                      <div style={{ fontSize: "0.81rem", color: "#475569", marginTop: "0.32rem" }}>
+                        증상: {(item.symptoms || []).join(", ") || "기록 없음"} ·{" "}
+                        <strong style={{ color: "#0d6efd" }}>가려움 {item.itch_score}/10</strong> ·{" "}
+                        <strong style={{ color: "#e11d48" }}>통증 {item.pain_score}/10</strong>
+                      </div>
+                    </div>
+
+                    <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "0.45rem" }}>
+                      <span style={{ fontSize: "0.76rem", color: "#64748b", marginRight: "0.25rem" }}>
+                        {item.created_at}
+                      </span>
+
+                      {completed && (
+                        <button
+                          type="button"
+                          onClick={() => onToggleCompare(item.record_id)}
+                          style={{
+                            border: isCompared ? "1px solid #0d6efd" : "1px solid #cbd5e1",
+                            background: isCompared ? "#eff6ff" : "#ffffff",
+                            color: isCompared ? "#0d6efd" : "#475569",
+                            borderRadius: "8px",
+                            padding: "0.34rem 0.62rem",
+                            fontSize: "0.76rem",
+                            fontWeight: 700,
+                            cursor: "pointer",
+                          }}
+                        >
+                          {isCompared ? "✓ 비교 선택됨" : "+ 경과 비교"}
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => onReanalyzeFromHistory(item)}
+                        style={{
+                          border: "1px solid #e2e8f0",
+                          background: "#f8fafc",
+                          color: "#334155",
+                          borderRadius: "8px",
+                          padding: "0.34rem 0.62rem",
+                          fontSize: "0.76rem",
+                          fontWeight: 700,
+                          cursor: "pointer",
+                        }}
+                      >
+                        🔄 이 증상으로 재분석
+                      </button>
+
+                      {completed ? (
+                        <button
+                          type="button"
+                          onClick={() => onSelectHistoryItem(item)}
+                          style={{
+                            border: "none",
+                            background: "#0d6efd",
+                            color: "#ffffff",
+                            borderRadius: "8px",
+                            padding: "0.36rem 0.72rem",
+                            fontSize: "0.77rem",
+                            fontWeight: 700,
+                            cursor: "pointer",
+                          }}
+                        >
+                          리포트 열기 →
+                        </button>
+                      ) : (
+                        <span style={{ fontSize: "0.75rem", color: "#94a3b8", padding: "0.34rem 0.5rem" }}>
+                          열람 불가
+                        </span>
+                      )}
+
+                      <button
+                        type="button"
+                        title="진단 기록 삭제"
+                        onClick={() => onDeleteHistoryItem(item.record_id, item.primary_disease_name)}
+                        style={{
+                          border: "1px solid #fecaca",
+                          background: "#fff",
+                          color: "#dc2626",
+                          borderRadius: "8px",
+                          padding: "0.34rem 0.54rem",
+                          fontSize: "0.77rem",
+                          fontWeight: 700,
+                          cursor: "pointer",
+                        }}
+                      >
+                        🗑️
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {filteredHistoryList.length > historyVisibleCount && (
+              <div style={{ marginTop: "0.95rem", textAlign: "center" }}>
+                <button
+                  type="button"
+                  className="btn-outline"
+                  style={{ fontWeight: 700, padding: "0.48rem 1.25rem" }}
+                  onClick={() => setHistoryVisibleCount((prev) => prev + 6)}
+                >
+                  기록 더보기 ({visibleHistoryList.length} / {filteredHistoryList.length}건) ▼
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </main>
+  );
+}

@@ -19,7 +19,11 @@ from fastapi.staticfiles import StaticFiles
 from backend import models, auth
 from backend.database import Base, SessionLocal, engine, get_db
 # router.py의 약물명 정규화 함수 재사용 + 중복 설정 정리
-from backend.router import router as predict_router, normalize_medication_names
+from backend.router import (
+    router as predict_router,
+    normalize_medication_names,
+    STANDARD_MEDICATION_ALIASES,
+)
 
 load_dotenv()
 
@@ -296,6 +300,9 @@ async def create_async_analysis(payload: AsyncAnalyzeRequest, db: Session = Depe
         "user_id": payload.user_id,
         "body_part": payload.body_part.upper(),
         "symptoms": symptom_list,
+        "itch_score": payload.itch_score,
+        "pain_score": payload.pain_score,
+        "user_memo": combined_memo,
         "current_medications": med_list,
         "allergies": payload.allergies,
         "underlying_conditions": payload.underlying_conditions,
@@ -655,19 +662,11 @@ def delete_user_diagnosis_history(record_id: int, db: Session = Depends(get_db))
     return {"success": True, "record_id": record_id}
 
 
-KNOWN_DERM_DRUGS = [
-    "더모베이트연고0.05%",
-    "리도멕스크림0.15%",
-    "에바스텔정10mg",
-    "지르텍정10mg",
+KNOWN_DERM_DRUGS = list(STANDARD_MEDICATION_ALIASES.keys()) + [
     "씨잘정5mg",
     "베아로반연고",
-    "에스로반연고",
-    "프로토픽연고0.1%",
-    "엘리델크림1%",
     "라벤다크림",
     "티로서겔",
-    " 비판텐연고",
     "스테로이드",
     "항히스타민",
 ]
@@ -803,10 +802,16 @@ async def chat_with_report_context(req: ReportChatRequest):
             f"약물이 눈이나 입술 점막에 닿았을 경우 즉시 흐르는 미온수나 식염수로 10분 이상 충분히 씻어내고, 따가움이나 시야 흐림이 지속되면 즉시 안과·피부과 진료를 받으셔야 합니다."
         )
     # 6. 경구 항히스타민제(먹는 약) 복용법 · 졸음·음주 주의 질문
-    elif any(k in q for k in ["먹는", "알약", "정", "졸음", "졸려", "술", "음주", "에바스텔", "지르텍", "씨잘", "식후"]):
+    elif any(k in q for k in ["먹는", "알약", "정", "졸음", "졸려", "술", "음주", "에바스텔", "지르텍", "알레그라", "씨잘", "식후"]):
         answer = (
             f"보유하신 경구 항히스타민제({meds_str})는 가려움 완화에 도움을 주며, 2세대 제제라도 개인에 따라 졸음이나 나른함이 나타날 수 있습니다. "
             f"운전이나 정밀 기계 조작 전에는 복용을 주의하시고, 복용 기간 중 음주는 진정 작용을 높일 수 있으므로 반드시 피하시기 바랍니다."
+        )
+    # 6-1. 비스테로이드(프로토픽·엘리델) · 항진균제(라미실·카네스텐) · 상처·화상 연고 안내
+    elif any(k in q for k in ["프로토픽", "엘리델", "라미실", "카네스텐", "후시딘", "마데카솔", "미보", "다이보베트"]):
+        answer = (
+            "외용제는 질환 원인에 따라 용도가 완전히 다릅니다. 프로토픽·엘리델은 얼굴 등 민감 부위 습진에 쓰이는 비스테로이드 면역조절제이고, "
+            "라미실·카네스텐은 무좀·백선 같은 진균(곰팡이) 전용 치료제입니다. 특히 곰팡이 감염 부위에 일반 스테로이드 연고를 바르면 균이 더 번질 수 있으니 반드시 구분해서 사용하세요."
         )
     # 7. 선크림·자외선·세안 질문
     elif any(k in q for k in ["선크림", "자외선", "세안", "화장", "샤워"]):

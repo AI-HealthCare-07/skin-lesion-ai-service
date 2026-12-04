@@ -12,27 +12,60 @@ const REPORT_QUICK_QUESTIONS = [
   "너무 가려울 때 냉찜질 해도 괜찮을까요?",
 ];
 
+const ACUTE_TRAUMA_QUICK_QUESTIONS = [
+  "화상·물집 부위 초기 냉각과 응급 처치는 어떻게 하나요?",
+  "집에 있는 스테로이드·항생제 연고를 발라도 되나요?",
+  "병원 진료 시 어떤 증상과 약물 정보를 보여줘야 하나요?",
+];
+
+const OOD_UNCERTAIN_QUICK_QUESTIONS = [
+  "AI 예측 신뢰도가 낮을 때는 어떤 조치를 취해야 하나요?",
+  "진료 전까지 환부를 어떻게 보호하고 관리하는 게 좋을까요?",
+  "기존에 바르던 연고가 있는데 계속 사용해도 될까요?",
+];
+
 const GENERAL_QUICK_QUESTIONS = [
   "보습제랑 연고는 어떤 순서로 발라야 하나요?",
   "연고 정량 기준인 '1 FTU'가 어느 정도 양인가요?",
   "얼굴에 강한 스테로이드 연고를 바르면 왜 위험한가요?",
 ];
 
-export default function ReportChatBox({ report, bodyPart }) {
+export default function ReportChatBox({ report, bodyPart, externalQuestion }) {
   const diseaseName = report?.screening?.primary_disease_name || "";
-  const medList = report?.guide?.medication_guide?.map((m) => m.drug_name) || [];
+  const medList = (report?.guide?.medication_guide || [])
+    .map((m) => String(m.drug_name || "").replace(/^\[[^\]]+\]\s*/, "").trim())
+    .filter(Boolean);
   const durWarnings = (report?.guide?.dur_warnings || [])
     .map((w) => w.warning_message || w.message)
     .filter(Boolean);
 
-  const buildInitialMessage = (targetDisease) => ({
-    role: "assistant",
-    text: targetDisease
-      ? `안녕하세요! 방금 분석된 '${targetDisease}' 리포트와 DUR 안전 정보를 바탕으로 궁금한 점을 답변해 드릴게요.`
-      : "안녕하세요! MediGuide AI 복약 · 피부 상담 도우미입니다. 증상 분석 전이라도 연고 사용법, 보습 순서, 피부 관리에 대해 자유롭게 질문해 주세요.",
-    contextTag: targetDisease ? `${targetDisease} 문맥 연동됨` : "",
-    isGreeting: true,
-  });
+  const isAcuteTrauma = /화상|외상|수포성/.test(diseaseName);
+  const isUncertainOod = /범위 외|비전형/.test(diseaseName);
+
+  const buildInitialMessage = (targetDisease) => {
+    if (!targetDisease) {
+      return {
+        role: "assistant",
+        text: "안녕하세요! MediGuide AI 복약 · 피부 상담 도우미입니다. 증상 분석 전이라도 연고 사용법, 보습 순서, 피부 관리에 대해 자유롭게 질문해 주세요.",
+        contextTag: "",
+        isGreeting: true,
+      };
+    }
+    if (/화상|외상|수포성/.test(targetDisease)) {
+      return {
+        role: "assistant",
+        text: `🚨 '${targetDisease}' 소견이 연동되었습니다. 급성 화상·수포·외상 부위에는 스테로이드 연고 자가 도포를 중단하시고, 초기 냉각·멸균 보호 및 진료 준비에 대해 질문해 주세요.`,
+        contextTag: `${targetDisease} 안전 연동됨`,
+        isGreeting: true,
+      };
+    }
+    return {
+      role: "assistant",
+      text: `안녕하세요! 방금 분석된 '${targetDisease}' 리포트와 DUR 안전 정보를 바탕으로 궁금한 점을 답변해 드릴게요.`,
+      contextTag: `${targetDisease} 문맥 연동됨`,
+      isGreeting: true,
+    };
+  };
 
   const [messages, setMessages] = useState([buildInitialMessage(diseaseName)]);
   const [input, setInput] = useState("");
@@ -40,14 +73,24 @@ export default function ReportChatBox({ report, bodyPart }) {
   const [showQuickChips, setShowQuickChips] = useState(true);
   const [copiedIdx, setCopiedIdx] = useState(null);
   const messagesEndRef = useRef(null);
+  const lastExternalIdRef = useRef(null);
+
+  useEffect(() => {
+    if (!externalQuestion?.text || externalQuestion.id === lastExternalIdRef.current) return;
+    lastExternalIdRef.current = externalQuestion.id;
+    sendQuestion(externalQuestion.text);
+  }, [externalQuestion]);
 
   useEffect(() => {
     if (diseaseName) {
+      const linkText = /화상|외상|수포성/.test(diseaseName)
+        ? `🚨 '${diseaseName}' 리포트가 연동되었습니다. 스테로이드 자가 연고 사용을 피하시고, 초기 응급 처치나 보유 약물 주의사항을 물어보세요.`
+        : `📋 '${diseaseName}' 분석 리포트가 연동되었습니다! 이제 진단 결과와 보유 약물 DUR 기준으로 맞춤 답변해 드릴게요.`;
       setMessages((prev) => [
         ...prev,
         {
           role: "assistant",
-          text: `📋 '${diseaseName}' 분석 리포트가 연동되었습니다! 이제 진단 결과와 보유 약물 DUR 기준으로 맞춤 답변해 드릴게요.`,
+          text: linkText,
           contextTag: `${diseaseName}${medList.length > 0 ? ` · 약물 ${medList.length}종` : ""}`,
           isGreeting: true,
         },
@@ -119,12 +162,18 @@ export default function ReportChatBox({ report, bodyPart }) {
     }
   };
 
+  const baseReportQuestions = isAcuteTrauma
+    ? ACUTE_TRAUMA_QUICK_QUESTIONS
+    : isUncertainOod
+    ? OOD_UNCERTAIN_QUICK_QUESTIONS
+    : REPORT_QUICK_QUESTIONS;
+
   const quickQuestions = diseaseName
     ? [
         ...(durWarnings.length > 0
           ? ["감지된 DUR 안전 경고 약물, 어떻게 대처해야 하나요?"]
           : []),
-        ...REPORT_QUICK_QUESTIONS,
+        ...baseReportQuestions,
       ]
     : GENERAL_QUICK_QUESTIONS;
 
@@ -165,7 +214,9 @@ export default function ReportChatBox({ report, bodyPart }) {
       <div
         style={{
           boxSizing: "border-box",
-          background: "linear-gradient(135deg, var(--mg-primary, #0d6efd) 0%, var(--mg-primary-dark, #0a4296) 100%)",
+          background: isAcuteTrauma
+            ? "linear-gradient(135deg, #dc2626 0%, #991b1b 100%)"
+            : "linear-gradient(135deg, var(--mg-primary, #0d6efd) 0%, var(--mg-primary-dark, #0a4296) 100%)",
           color: "#ffffff",
           padding: "0.85rem 0.95rem",
           display: "flex",
@@ -181,8 +232,10 @@ export default function ReportChatBox({ report, bodyPart }) {
                 width: "8px",
                 height: "8px",
                 borderRadius: "50%",
-                background: "#4ade80",
-                boxShadow: "0 0 0 3px rgba(74, 222, 128, 0.28)",
+                background: isAcuteTrauma ? "#fde047" : "#4ade80",
+                boxShadow: isAcuteTrauma
+                  ? "0 0 0 3px rgba(253, 224, 71, 0.32)"
+                  : "0 0 0 3px rgba(74, 222, 128, 0.28)",
                 flexShrink: 0,
               }}
             />
@@ -220,7 +273,7 @@ export default function ReportChatBox({ report, bodyPart }) {
 
       {/* 본문 영역 */}
       <div style={{ padding: "0.85rem 0.95rem", boxSizing: "border-box" }}>
-        {/* 빠른 질문 추천 칩 (대화 시작 후 자동 접힘 및 토글 지원) */}
+        {/* 빠른 질문 추천 칩 */}
         <div style={{ marginBottom: "0.65rem" }}>
           <button
             type="button"

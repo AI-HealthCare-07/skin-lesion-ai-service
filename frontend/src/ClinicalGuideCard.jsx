@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BODY_PART_LABELS } from "./intakeHelpers";
 
 const TARGET_DISEASES = [
   { name: "지루성 피부염", tag: "피지·각질", desc: "두피·안면부 홍반과 노란 인설 동반" },
@@ -7,6 +8,16 @@ const TARGET_DISEASES = [
   { name: "건선", tag: "은백색 인설", desc: "경계가 뚜렷한 붉은 판과 두꺼운 각질" },
   { name: "표재성 진균 감염", tag: "백선·칸디다", desc: "고리 모양 경계 확장 및 습윤 부위 병변" },
 ];
+
+const BODY_PART_CARE_TIPS = {
+  FACE: "[얼굴 부위 관리] 안면부는 피부가 얇으므로 세안 시 문지르지 말고, 저자극 무향료 선크림과 보습제로 피부 장벽을 보호하세요.",
+  NECK: "[목·귀 주변 관리] 머리카락·옷깃 마찰과 땀 자극이 잦으므로 통풍이 잘되는 면 소재 의류를 입고 땀을 바로 닦아주세요.",
+  TRUNK: "[몸통·등·가슴 관리] 땀과 열이 차기 쉬우므로 꽉 끼는 합성섬유 대신 헐렁하고 통기성 좋은 순면 옷을 착용하세요.",
+  UPPER_EXTREMITY: "[팔·손 부위 관리] 물이나 세정제 접촉이 잦은 부위이므로 씻은 직후 3분 이내에 보습제를 덧발라 건조·갈라짐을 예방하세요.",
+  ARM: "[팔·손 부위 관리] 물이나 세정제 접촉이 잦은 부위이므로 씻은 직후 3분 이내에 보습제를 덧발라 건조·갈라짐을 예방하세요.",
+  LOWER_EXTREMITY: "[다리·발 부위 관리] 양말·신발 마찰과 건조가 심해지기 쉬우므로 미온수 샤워 후 보습제를 충분히 바르고 통풍을 유지하세요.",
+  INTERTRIGINUOUS: "[접히는 부위 관리] 사타구니·겨드랑이는 습기가 차기 쉬우므로 샤워 후 물기를 완전히 말리고 통풍이 잘되게 관리하세요.",
+};
 
 const normalizeTextList = (raw) => {
   if (!raw) return [];
@@ -60,12 +71,58 @@ export default function ClinicalGuideCard({
   lifestyleAdvice,
   doctorQuestions,
   ragReferences,
+  primaryDiseaseName = "",
+  bodyPart = "",
+  medicationsText = "",
+  painScore = 0,
+  onAskAiQuestion,
 }) {
   const [copiedQuestions, setCopiedQuestions] = useState(false);
 
-  const adviceList = normalizeTextList(lifestyleAdvice);
-  const questionList = normalizeTextList(doctorQuestions);
+  const rawAdviceList = normalizeTextList(lifestyleAdvice);
+  const rawQuestionList = normalizeTextList(doctorQuestions);
   const sourceList = normalizeSources(ragReferences);
+
+  // 2x2 그리드 균형을 위한 환부 맞춤 4번째 수칙 자동 보강
+  const adviceList = (() => {
+    if (rawAdviceList.length === 0 || rawAdviceList.length >= 4) return rawAdviceList;
+    const partTip =
+      BODY_PART_CARE_TIPS[(bodyPart || "").toUpperCase()] ||
+      "[가려움 진정 수칙] 가려움이나 열감이 올라올 때는 손톱으로 긁지 말고 깨끗한 거즈에 차가운 식염수를 적셔 5~10분간 진정시키세요.";
+    if (rawAdviceList.some((tip) => tip.includes(partTip.slice(0, 8)))) {
+      return rawAdviceList;
+    }
+    return [...rawAdviceList, partTip];
+  })();
+
+  // 보유 약물 유무 및 급성 통증 여부에 따른 동적 진료 질문 보정
+  const questionList = (() => {
+    if (rawQuestionList.length === 0) return [];
+    const pScore = Number(painScore) || 0;
+    if (pScore >= 8) return rawQuestionList;
+
+    const medList = (medicationsText || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const partLabel = BODY_PART_LABELS[bodyPart] || "환부";
+    const diseaseLabel = (primaryDiseaseName || "현재 피부 소견").replace(/\s*\([^)]*\)\s*$/, "");
+
+    if (medList.length === 0) {
+      return [
+        `'${diseaseLabel}' 소견 및 ${partLabel} 피부 두께를 고려할 때 어떤 강도의 외용제 처방이 적합할까요?`,
+        "가려움과 염증 완화를 위해 먹는 항히스타민제 병용 복용이 필요한 단계인가요?",
+        "연고 사용 기간과 증상 호전 후 보습제 단독 관리로 전환하는 시점은 언제가 좋을까요?",
+      ];
+    }
+
+    return [
+      `보유 중인 의약품(${medList.join(", ")})을 '${diseaseLabel}' 소견이 있는 ${partLabel} 부위에 사용해도 적절할까요?`,
+      "증상 호전 후 연고 도포 횟수를 줄이고 보습제만 유지하는 시점은 언제가 좋을까요?",
+      "처방약 복용·도포 중 졸음이나 따가움 같은 부작용이 나타나면 어떻게 조절해야 할까요?",
+    ];
+  })();
+
   const hasPersonalizedGuide =
     adviceList.length > 0 || questionList.length > 0 || sourceList.length > 0;
 
@@ -132,7 +189,7 @@ export default function ClinicalGuideCard({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "0.95rem", wordBreak: "keep-all" }}>
-      {/* 1. 맞춤형 일상 피부·생활 관리 수칙 */}
+      {/* 1. 맞춤형 일상 피부·생활 관리 수칙 (2x2 균형 배치) */}
       {adviceList.length > 0 && (
         <div
           style={{
@@ -193,7 +250,7 @@ export default function ClinicalGuideCard({
         </div>
       )}
 
-      {/* 2. 피부과 진료 시 의료진 질문 체크리스트 */}
+      {/* 2. 피부과 진료 시 의료진 질문 체크리스트 + AI 상담 직통 연결 */}
       {questionList.length > 0 && (
         <div
           style={{
@@ -203,13 +260,13 @@ export default function ClinicalGuideCard({
             padding: "1rem 1.1rem",
           }}
         >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.45rem", marginBottom: "0.65rem" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.45rem", marginBottom: "0.7rem" }}>
             <div>
               <strong style={{ fontSize: "0.94rem", color: "#0a4296", display: "block" }}>
                 🩺 병원 진료 시 의사에게 물어볼 핵심 질문
               </strong>
               <span style={{ fontSize: "0.76rem", color: "#475569" }}>
-                진료실 방문 전 메모장에 복사해 두면 짧은 진료 시간에도 빠짐없이 상담할 수 있습니다.
+                진료 전 메모장에 복사하거나, 우측 버튼으로 AI 복약 상담에게 먼저 질문해 보세요.
               </span>
             </div>
 
@@ -233,13 +290,51 @@ export default function ClinicalGuideCard({
             </button>
           </div>
 
-          <ul style={{ margin: 0, paddingLeft: "1.2rem", display: "flex", flexDirection: "column", gap: "0.38rem", fontSize: "0.85rem", color: "#1e293b", lineHeight: 1.55 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem" }}>
             {questionList.map((q, idx) => (
-              <li key={idx}>
-                <strong>Q{idx + 1}.</strong> {q}
-              </li>
+              <div
+                key={idx}
+                style={{
+                  background: "#ffffff",
+                  border: "1px solid #dbeafe",
+                  borderRadius: "9px",
+                  padding: "0.58rem 0.75rem",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: "0.6rem",
+                  flexWrap: "wrap",
+                }}
+              >
+                <div style={{ flex: 1, minWidth: "220px", fontSize: "0.84rem", color: "#1e293b", lineHeight: 1.48 }}>
+                  <strong style={{ color: "#0d6efd", marginRight: "0.35rem" }}>Q{idx + 1}.</strong>
+                  <span>{q}</span>
+                </div>
+
+                {onAskAiQuestion && (
+                  <button
+                    type="button"
+                    className="no-print"
+                    onClick={() => onAskAiQuestion(q)}
+                    style={{
+                      flexShrink: 0,
+                      border: "1px solid #bfdbfe",
+                      background: "#eff6ff",
+                      color: "#0a4296",
+                      borderRadius: "7px",
+                      padding: "0.26rem 0.58rem",
+                      fontSize: "0.74rem",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    💬 AI에게 바로 묻기
+                  </button>
+                )}
+              </div>
             ))}
-          </ul>
+          </div>
         </div>
       )}
 
