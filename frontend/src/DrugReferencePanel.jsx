@@ -257,7 +257,7 @@ export default function DrugReferencePanel({
         display: "flex",
         flexDirection: "column",
         gap: "0.7rem",
-        maxHeight: "1040px",
+        maxHeight: "1180px",
         overflowY: "auto",
       }}
     >

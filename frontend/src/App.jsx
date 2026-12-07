@@ -12,15 +12,17 @@ import DrugReferencePanel from "./DrugReferencePanel";
 import { parseMedicationSummary } from "./alertHelper";
 import {
   BODY_PART_LABELS,
+  TRIAGE_LABELS,
   ALLERGY_OPTIONS,
   CONDITION_OPTIONS,
   QUICK_MED_CHIPS,
   QUICK_SYMPTOM_CHIPS,
+  ONSET_DURATION_OPTIONS,
   ITCH_STAGE_OPTIONS,
   PAIN_STAGE_OPTIONS,
-  getSmartMedicationHints,
   isCompletedHistoryItem,
   buildQrImageUrl,
+  getSmartMedicationHints,
 } from "./intakeHelpers";
 
 const API_BASE =
@@ -55,8 +57,16 @@ export default function App() {
   // 접근성 큰 글씨 모드 상태
   const [largeText, setLargeText] = useState(false);
 
+  useEffect(() => {
+    document.documentElement.style.fontSize = largeText ? "18.5px" : "";
+    return () => {
+      document.documentElement.style.fontSize = "";
+    };
+  }, [largeText]);
+
   // 1. 문진 및 이미지 입력 상태
   const [bodyPart, setBodyPart] = useState("TRUNK");
+  const [onsetDuration, setOnsetDuration] = useState("");
   const [symptoms, setSymptoms] = useState("");
   const [itchScore, setItchScore] = useState(0);
   const [painScore, setPainScore] = useState(0);
@@ -96,6 +106,8 @@ export default function App() {
   const [toastMsg, setToastMsg] = useState("");
   const [mobileTab, setMobileTab] = useState("form");
   const [reportZone, setReportZone] = useState("screening");
+  const [openPersonalIdx, setOpenPersonalIdx] = useState(null);
+
 
   const triggerToast = (msg) => {
     setToastMsg(msg);
@@ -497,6 +509,7 @@ export default function App() {
 
   const handleApplySample = (sample) => {
     setBodyPart(sample.bodyPart === "ARM" ? "UPPER_EXTREMITY" : sample.bodyPart);
+    setOnsetDuration(sample.onsetDuration || "");
     setSymptoms(sample.symptoms);
     setItchScore(sample.itchScore);
     setPainScore(sample.painScore);
@@ -576,6 +589,8 @@ export default function App() {
   };
 
   const handleResetCase = () => {
+    setBodyPart("TRUNK");
+    setOnsetDuration("");
     setReport(null);
     setTaskStatus(null);
     setCurrentTaskId(null);
@@ -662,6 +677,12 @@ export default function App() {
         .split(",")
         .map((s) => s.trim())
         .filter(Boolean);
+        const combinedClinicalNote = [
+       onsetDuration ? `[발병 시기: ${onsetDuration}]` : "",
+       clinicalNote.trim(),
+     ]
+       .filter(Boolean)
+       .join(" ");
 
       const token = localStorage.getItem("mediguide_token");
       const headers = {
@@ -680,7 +701,7 @@ export default function App() {
           current_medications: medList,
           allergies: selectedAllergies,
           underlying_conditions: selectedConditions,
-          clinical_note: clinicalNote,
+          clinical_note: combinedClinicalNote,
           image_filename: uploadedFilename,
         }),
       });
@@ -857,6 +878,31 @@ export default function App() {
       const bRec = smartHints.recommendedMeds.includes(b.name) ? 1 : 0;
       return bRec - aRec;
     });
+const allDurWarnings = report?.guide?.dur_warnings || [];
+  const personalCondWarnings = allDurWarnings.filter(
+    (w) =>
+      w.source_id === "PERSONAL_CONDITION_DUR" ||
+      w.source_id === "PERSONAL_ALLERGY_DUR" ||
+      String(w.warning_type || "").startsWith("PERSONAL_") ||
+      String(w.warning_type || "").startsWith("ALLERGY_") ||
+      [
+        "PREGNANCY_STEROID_CAUTION",
+        "PREGNANCY_GENERAL_NOTICE",
+        "PEDIATRIC_SAFETY_CAUTION",
+        "DIABETES_SKIN_CAUTION",
+        "CARDIOVASCULAR_CAUTION",
+        "OCULAR_STEROID_CAUTION",
+      ].includes(w.warning_type)
+  );
+  const topUrgentWarnings = allDurWarnings.filter(
+    (w) =>
+      w.source_id === "CLINICAL_SAFETY_TRIAGE" ||
+      w.source_id === "LIVE_SYMPTOM_TRIAGE" ||
+      w.warning_type === "ACUTE_TRAUMA_OR_BURN_CONTRAINDICATION"
+  );
+  const medDurWarnings = allDurWarnings.filter(
+    (w) => !personalCondWarnings.includes(w) && !topUrgentWarnings.includes(w)
+  );
 
   return (
     <div className={`app-shell mobile-view-${mobileTab}${largeText ? " large-text" : ""}`}>
@@ -872,6 +918,17 @@ export default function App() {
           width: 100%;
           min-width: 0;
         }
+          html, body, #root, .app-shell {
+       width: 100%;
+       max-width: 100%;
+       overflow-x: hidden;
+       box-sizing: border-box;
+     }
+     .top-nav, footer {
+       width: 100% !important;
+       max-width: 100% !important;
+       box-sizing: border-box;
+     }
         .mg-zone-tabs {
           display: grid;
           grid-template-columns: repeat(3, 1fr);
@@ -1000,29 +1057,38 @@ export default function App() {
 
       {/* 상단 내비게이션 헤더 */}
       <header className="top-nav no-print">
-        <nav className="mobile-cat-bar no-print" aria-label="모바일 화면 카테고리">
-          <button
-            type="button"
-            className={`mobile-cat-btn ${mobileTab === "form" ? "active" : ""}`}
-            onClick={() => setMobileTab("form")}
-          >
-            🩺 문진 · 분석
-          </button>
-          <button
-            type="button"
-            className={`mobile-cat-btn ${mobileTab === "guide" ? "active" : ""}`}
-            onClick={() => setMobileTab("guide")}
-          >
-            🚀 가이드 · 체험
-          </button>
-          <button
-            type="button"
-            className={`mobile-cat-btn ${mobileTab === "safety" ? "active" : ""}`}
-            onClick={() => setMobileTab("safety")}
-          >
-            🛡️ 안전 · FAQ
-          </button>
-        </nav>
+        {activeTab === "analyze" && !sharedCaregiverView && (
+       <nav className="mobile-cat-bar no-print" aria-label="모바일 화면 카테고리">
+         <button
+           type="button"
+           className={`mobile-cat-btn ${mobileTab === "form" ? "active" : ""}`}
+           onClick={() => setMobileTab("form")}
+         >
+           🩺 문진 · 분석
+         </button>
+         <button
+           type="button"
+           className={`mobile-cat-btn ${mobileTab === "guide" ? "active" : ""}`}
+           onClick={() => setMobileTab("guide")}
+         >
+           🚀 가이드 · 체험
+         </button>
+         <button
+           type="button"
+           className={`mobile-cat-btn ${mobileTab === "safety" ? "active" : ""}`}
+           onClick={() => setMobileTab("safety")}
+         >
+           🛡️ 안전 · FAQ
+         </button>
+         <button
+           type="button"
+           className={`mobile-cat-btn ${mobileTab === "drugs" ? "active" : ""}`}
+           onClick={() => setMobileTab("drugs")}
+         >
+           💊 약품 사전
+         </button>
+       </nav>
+     )}
 
         <div className="brand-box">
           <div className="brand-logo">🩺</div>
@@ -1261,6 +1327,41 @@ export default function App() {
                     <option value="LOWER_EXTREMITY">다리·발 (LOWER_EXTREMITY)</option>
                     <option value="INTERTRIGINUOUS">접히는 부위·사타구니·겨드랑이 (INTERTRIGINUOUS)</option>
                   </select>
+                </div>
+
+                <div className="form-group">
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.35rem" }}>
+                    <label className="form-label" style={{ margin: 0 }}>발병 시기 (경과 기간)</label>
+                    {onsetDuration && (
+                      <span style={{ fontSize: "0.72rem", fontWeight: 700, color: "#0d6efd" }}>
+                        {onsetDuration}
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
+                    {ONSET_DURATION_OPTIONS.map((opt) => {
+                      const isSelected = onsetDuration === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => setOnsetDuration((prev) => (prev === opt.value ? "" : opt.value))}
+                          style={{
+                            border: isSelected ? "1px solid #0d6efd" : "1px solid #cbd5e1",
+                            background: isSelected ? "#eff6ff" : "#f8fafc",
+                            color: isSelected ? "#0d6efd" : "#475569",
+                            borderRadius: "999px",
+                            padding: "0.24rem 0.62rem",
+                            fontSize: "0.74rem",
+                            fontWeight: 700,
+                            cursor: "pointer",
+                          }}
+                        >
+                          {isSelected ? `✓ ${opt.label}` : opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <div className="form-group">
@@ -1530,6 +1631,25 @@ export default function App() {
                         textStyle = "#15803d";
                       }
 
+                      const allDurWarnings = report?.guide?.dur_warnings || [];
+  const personalCondWarnings = allDurWarnings.filter(
+    (w) =>
+      w.source_id === "PERSONAL_CONDITION_DUR" ||
+      w.source_id === "PERSONAL_ALLERGY_DUR" ||
+      String(w.warning_type || "").startsWith("PERSONAL_") ||
+      String(w.warning_type || "").startsWith("ALLERGY_") ||
+      ["PREGNANCY_STEROID_CAUTION", "PREGNANCY_GENERAL_NOTICE", "PEDIATRIC_SAFETY_CAUTION", "DIABETES_SKIN_CAUTION", "CARDIOVASCULAR_CAUTION", "OCULAR_STEROID_CAUTION"].includes(w.warning_type)
+  );
+  const topUrgentWarnings = allDurWarnings.filter(
+    (w) =>
+      w.source_id === "CLINICAL_SAFETY_TRIAGE" ||
+      w.source_id === "LIVE_SYMPTOM_TRIAGE" ||
+      w.warning_type === "ACUTE_TRAUMA_OR_BURN_CONTRAINDICATION"
+  );
+  const medDurWarnings = allDurWarnings.filter(
+    (w) => !personalCondWarnings.includes(w) && !topUrgentWarnings.includes(w)
+  );
+
                       return (
                         <button
                           key={med}
@@ -1757,18 +1877,75 @@ export default function App() {
 
           {/* 2열 (중앙): 진행률, 안전 배너, 진료 준비 도구, 구역별 결과 리포트 */}
           <section className="mg-right-col">
-            {taskStatus && (
-              <div className="card no-print">
-                <div className="progress-header">
-                  <strong>🔬 AI 비동기 분석 파이프라인</strong>
-                  <span className="badge-pill badge-info">{taskStatus.status}</span>
+            {taskStatus && (() => {
+              const isCompleted = taskStatus.status === "COMPLETED";
+              const isFailed = taskStatus.status === "FAILED";
+              const isLowConf = taskStatus.status === "LOW_CONFIDENCE";
+              const pct = taskStatus.progress_percent || 0;
+
+              if (isCompleted) {
+                return (
+                  <div
+                    className="card no-print"
+                    style={{
+                      padding: "0.78rem 1.1rem",
+                      background: "#f0fdf4",
+                      border: "1px solid #bbf7d0",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      gap: "0.5rem",
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.86rem", color: "#166534", fontWeight: 700 }}>
+                      <span>✅</span>
+                      <span>{taskStatus.message || "AI 스크리닝 및 맞춤형 복약 가이드 생성이 완료되었습니다."}</span>
+                    </div>
+                    <span
+                      className="badge-pill"
+                      style={{ background: "#dcfce7", color: "#15803d", border: "1px solid #86efac" }}
+                    >
+                      분석 완료
+                    </span>
+                  </div>
+                );
+              }
+
+              return (
+                <div
+                  className="card no-print"
+                  style={
+                    isFailed
+                      ? { background: "#fef2f2", border: "1px solid #fecaca" }
+                      : isLowConf
+                        ? { background: "#fffbeb", border: "1px solid #fde68a" }
+                        : undefined
+                  }
+                >
+                  <div className="progress-header">
+                    <strong style={{ color: isFailed ? "#b91c1c" : isLowConf ? "#92400e" : "#0f172a" }}>
+                      {isFailed
+                        ? "❌ AI 분석 요청 오류"
+                        : isLowConf
+                          ? "⚠️ 병변 판독 신뢰도 주의"
+                          : "🔬 AI 피부 스크리닝 · 복약 가이드 생성 중"}
+                    </strong>
+                    <span className={`badge-pill ${isFailed ? "badge-danger" : isLowConf ? "badge-warn" : "badge-info"}`}>
+                      {isFailed ? "오류 발생" : isLowConf ? "재촬영 권장" : `진행 중 · ${pct}%`}
+                    </span>
+                  </div>
+                  {!isFailed && !isLowConf && (
+                    <div className="progress-track">
+                      <div className="progress-fill" style={{ width: `${pct}%` }} />
+                    </div>
+                  )}
+                  <div className="form-hint" style={{ marginTop: "0.45rem", color: isFailed ? "#991b1b" : undefined }}>
+                    {taskStatus.message}
+                  </div>
                 </div>
-                <div className="progress-track">
-                  <div className="progress-fill" style={{ width: `${taskStatus.progress_percent || 0}%` }} />
-                </div>
-                <div className="form-hint" style={{ marginTop: "0.4rem" }}>{taskStatus.message}</div>
-              </div>
-            )}
+              );
+            })()}
 
             {isSubmitting && !report && (
               <div className="card no-print">
@@ -1805,8 +1982,13 @@ export default function App() {
                           <strong>출력일시:</strong> {new Date().toLocaleString("ko-KR")}
                         </div>
                         <div>
-                          <strong>발생부위:</strong> {BODY_PART_LABELS[bodyPart] || bodyPart} ·{" "}
-                          <strong>가려움:</strong> {itchScore}/10 · <strong>통증:</strong> {painScore}/10
+                          <strong>발생부위:</strong> {BODY_PART_LABELS[bodyPart] || bodyPart}
+                          {onsetDuration && (
+                            <>
+                              {" "}· <strong>발병시기:</strong> {onsetDuration}
+                            </>
+                          )}{" "}
+                          · <strong>가려움:</strong> {itchScore}/10 · <strong>통증:</strong> {painScore}/10
                         </div>
                         <div>
                           <strong>자각 증상:</strong> {symptoms.trim() || "국소 발진"}
@@ -1872,20 +2054,69 @@ export default function App() {
                   </div>
                 )}
 
-                <PersonalDurBanner
-                  personalAlerts={report.guide?.personal_safety_alerts}
-                  duplicateAlerts={report.guide?.duplicate_therapy_alerts}
-                />
-
-                {(report.guide?.dur_warnings || []).map((warn, i) => (
-                  <div key={i} className="alert-box alert-danger">
-                    <div className="alert-title">🚨 [DUR 안전 경고 - {warn.drug_name}]</div>
+                {topUrgentWarnings.map((warn, i) => (
+                  <div key={`urgent-${i}`} className="alert-box alert-danger" style={{ wordBreak: "keep-all" }}>
+                    <div className="alert-title">🚨 [{warn.drug_name}]</div>
                     <div style={{ fontSize: "0.86rem" }}>{warn.warning_message || warn.message}</div>
                   </div>
                 ))}
 
                 <div className="card no-print">
-                  <div style={{ fontWeight: 800, fontSize: "0.94rem", marginBottom: "0.2rem" }}>🏥 진료 준비 및 가족 공유 도구</div>
+                  <div style={{ fontWeight: 800, fontSize: "0.94rem", marginBottom: "0.35rem" }}>🏥 진료 준비 및 가족 공유 도구</div>
+
+                  {personalCondWarnings.length > 0 && (
+                    <div style={{ marginBottom: "0.65rem" }}>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.38rem" }}>
+                        {personalCondWarnings.map((pw, idx) => {
+                          const isHigh = pw.severity === "HIGH";
+                          const isOpened = openPersonalIdx === idx;
+                          return (
+                            <button
+                              key={`pw-${idx}`}
+                              type="button"
+                              onClick={() => setOpenPersonalIdx(isOpened ? null : idx)}
+                              style={{
+                                border: isHigh ? "1px solid #fca5a5" : "1px solid #fde68a",
+                                background: isHigh ? "#fef2f2" : "#fffbeb",
+                                color: isHigh ? "#b91c1c" : "#92400e",
+                                borderRadius: "999px",
+                                padding: "0.24rem 0.65rem",
+                                fontSize: "0.75rem",
+                                fontWeight: 700,
+                                cursor: "pointer",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: "0.3rem",
+                              }}
+                            >
+                              <span>{isHigh ? "🚨" : "⚠️"}</span>
+                              <span>{pw.drug_name}</span>
+                              <span style={{ fontSize: "0.66rem", opacity: 0.8 }}>{isOpened ? "▲" : "▼"}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {openPersonalIdx !== null && personalCondWarnings[openPersonalIdx] && (
+                        <div
+                          style={{
+                            marginTop: "0.45rem",
+                            padding: "0.65rem 0.85rem",
+                            borderRadius: "10px",
+                            background: personalCondWarnings[openPersonalIdx].severity === "HIGH" ? "#fef2f2" : "#fffbeb",
+                            border: personalCondWarnings[openPersonalIdx].severity === "HIGH" ? "1px solid #fecaca" : "1px solid #fde68a",
+                            fontSize: "0.8rem",
+                            color: personalCondWarnings[openPersonalIdx].severity === "HIGH" ? "#991b1b" : "#78350f",
+                            lineHeight: 1.48,
+                            wordBreak: "keep-all",
+                          }}
+                        >
+                          {personalCondWarnings[openPersonalIdx].warning_message || personalCondWarnings[openPersonalIdx].message}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   <div className="form-hint" style={{ marginBottom: "0.75rem" }}>
                     병원 진료 시 PDF로 출력(QR 코드 자동 포함)해 보여주거나, 주변 피부과·약국 및 가족 공유 링크를 이용하세요.
                   </div>
@@ -1960,6 +2191,14 @@ export default function App() {
                   >
                     <span>💊 2. 연고 정량 · 복약법</span>
                     {medCount > 0 && <span className="mg-zone-badge">{medCount}종</span>}
+                    {medDurWarnings.length > 0 && (
+                      <span
+                        className="mg-zone-badge"
+                        style={{ background: "#fee2e2", color: "#b91c1c" }}
+                      >
+                        주의 {medDurWarnings.length}
+                      </span>
+                    )}
                   </button>
                   <button
                     type="button"
@@ -2104,6 +2343,16 @@ export default function App() {
                         식약처 e약은요 · 심평원 DUR 검증
                       </span>
                     </div>
+                    {medDurWarnings.length > 0 && (
+                      <div style={{ display: "flex", flexDirection: "column", gap: "0.55rem", marginBottom: "0.85rem" }}>
+                        {medDurWarnings.map((warn, idx) => (
+                          <div key={`med-dur-${idx}`} className="alert-box alert-danger" style={{ marginBottom: 0, wordBreak: "keep-all" }}>
+                            <div className="alert-title">⚠️ [DUR 약물 중복 · 금기 경고 - {warn.drug_name}]</div>
+                            <div style={{ fontSize: "0.84rem", lineHeight: 1.5 }}>{warn.warning_message || warn.message}</div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
 
                     <div className="ftu-box" style={{ wordBreak: "keep-all" }}>
                       <strong>
@@ -2249,15 +2498,18 @@ export default function App() {
           </section>
 
           {/* 3열 (우측): 의약품 성분 · 장단점 · 부작용 · 오인 처방 방지 사전 */}
-          <div className="no-print mg-drug-ref-col">
-            <DrugReferencePanel
-              selectedMedsText={medications}
-              onToggleMed={handleQuickAddMedicationChip}
-              bodyPart={bodyPart}
-              symptoms={symptoms}
-              painScore={painScore}
-            />
-          </div>
+       <div className="no-print mg-drug-ref-col m-sec-drugs">
+         <DrugReferencePanel
+           selectedMedsText={medications}
+           onToggleMed={(drugName) => {
+             handleQuickAddMedicationChip(drugName);
+             triggerToast(`💊 '${drugName}' 문진 약품 목록이 업데이트되었습니다`);
+           }}
+           bodyPart={bodyPart}
+           symptoms={symptoms}
+           painScore={painScore}
+         />
+       </div>
         </main>
       )}
 

@@ -66,9 +66,9 @@ export default function HistoryDashboard({
     return { before: sorted[0], after: sorted[1] };
   })();
 
-  return (
-    <main style={{ maxWidth: "1280px", margin: "1.5rem auto", padding: "0 1.25rem" }}>
-      <div className="card" style={{ padding: "1.45rem" }}>
+    return (
+    <main style={{ width: "100%", maxWidth: "1280px", margin: "1.25rem auto", padding: "0 0.85rem" }}>
+   <div className="card" style={{ padding: "1.2rem" }}>
         <div className="mg-subhero">
           <div>
             <span
@@ -154,51 +154,53 @@ export default function HistoryDashboard({
                 <span style={{ color: "#e11d48" }}>■ 통증 (0~10)</span>
               </div>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: `repeat(${recentTrendItems.length}, minmax(72px, 1fr))`, gap: "0.55rem", alignItems: "end" }}>
-              {recentTrendItems.map((item) => {
-                const itch = Number(item.itch_score || 0);
-                const pain = Number(item.pain_score || 0);
-                const shortDate = String(item.created_at || "").slice(5, 16);
-                return (
-                  <div
-                    key={item.record_id}
-                    style={{
-                      background: "#ffffff",
-                      border: "1px solid #e2e8f0",
-                      borderRadius: "10px",
-                      padding: "0.55rem 0.45rem",
-                      textAlign: "center",
-                    }}
-                  >
-                    <div style={{ height: "64px", display: "flex", justifyContent: "center", alignItems: "flex-end", gap: "0.3rem", marginBottom: "0.35rem" }}>
-                      <div
-                        title={`가려움 ${itch}/10`}
-                        style={{
-                          width: "14px",
-                          height: `${Math.max(8, itch * 6)}px`,
-                          background: "#0d6efd",
-                          borderRadius: "4px 4px 0 0",
-                        }}
-                      />
-                      <div
-                        title={`통증 ${pain}/10`}
-                        style={{
-                          width: "14px",
-                          height: `${Math.max(8, pain * 6)}px`,
-                          background: "#e11d48",
-                          borderRadius: "4px 4px 0 0",
-                        }}
-                      />
+            <div style={{ overflowX: "auto", paddingBottom: "0.2rem" }}>
+              <div style={{ display: "grid", gridTemplateColumns: `repeat(${recentTrendItems.length}, minmax(42px, 1fr))`, gap: "0.35rem", alignItems: "end" }}>
+                {recentTrendItems.map((item) => {
+                  const itch = Number(item.itch_score || 0);
+                  const pain = Number(item.pain_score || 0);
+                  const shortDate = String(item.created_at || "").slice(5, 16);
+                  return (
+                    <div
+                      key={item.record_id}
+                      style={{
+                        background: "#ffffff",
+                        border: "1px solid #e2e8f0",
+                        borderRadius: "10px",
+                        padding: "0.5rem 0.25rem",
+                        textAlign: "center",
+                      }}
+                    >
+                      <div style={{ height: "64px", display: "flex", justifyContent: "center", alignItems: "flex-end", gap: "0.25rem", marginBottom: "0.35rem" }}>
+                        <div
+                          title={`가려움 ${itch}/10`}
+                          style={{
+                            width: "12px",
+                            height: `${Math.max(8, itch * 6)}px`,
+                            background: "#0d6efd",
+                            borderRadius: "4px 4px 0 0",
+                          }}
+                        />
+                        <div
+                          title={`통증 ${pain}/10`}
+                          style={{
+                            width: "12px",
+                            height: `${Math.max(8, pain * 6)}px`,
+                            background: "#e11d48",
+                            borderRadius: "4px 4px 0 0",
+                          }}
+                        />
+                      </div>
+                      <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#1e293b" }}>
+                        {itch} / {pain}
+                      </div>
+                      <div style={{ fontSize: "0.64rem", color: "#64748b", marginTop: "0.1rem" }}>
+                        {shortDate}
+                      </div>
                     </div>
-                    <div style={{ fontSize: "0.72rem", fontWeight: 700, color: "#1e293b" }}>
-                      {itch} / {pain}
-                    </div>
-                    <div style={{ fontSize: "0.68rem", color: "#64748b", marginTop: "0.1rem" }}>
-                      {shortDate}
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           </div>
         )}
@@ -340,7 +342,7 @@ export default function HistoryDashboard({
                 setHistorySearch(e.target.value);
                 setHistoryVisibleCount(6);
               }}
-              style={{ width: "185px", padding: "0.32rem 0.65rem", fontSize: "0.8rem" }}
+              style={{ flex: "1 1 160px", minWidth: 0, maxWidth: "220px", padding: "0.32rem 0.65rem", fontSize: "0.8rem" }}
             />
 
             <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontSize: "0.79rem", fontWeight: 700, color: "#334155", cursor: "pointer", whiteSpace: "nowrap" }}>
@@ -380,7 +382,7 @@ export default function HistoryDashboard({
                     key={item.record_id}
                     className={`mg-history-card${isCompared ? " selected" : ""}`}
                   >
-                    <div style={{ flex: 1, minWidth: "240px" }}>
+                    <div style={{ flex: "1 1 100%", minWidth: 0 }}>
                       <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "0.45rem" }}>
                         <strong style={{ fontSize: "0.98rem", color: completed ? "#0f172a" : "#64748b" }}>
                           {completed ? item.primary_disease_name : "⏳ 분석 미완료 기록"}

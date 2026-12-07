@@ -61,6 +61,13 @@ export const QUICK_SYMPTOM_CHIPS = [
   "따가움·화끈거림",
 ];
 
+export const ONSET_DURATION_OPTIONS = [
+  { value: "오늘 · 1~2일 내 (급성)", label: "오늘 · 1~2일 내", tag: "급성" },
+  { value: "3일 ~ 1주 이내 (아급성)", label: "1주 이내", tag: "초기 경과" },
+  { value: "2주 ~ 1개월 (지속)", label: "2주 ~ 1개월", tag: "지속" },
+  { value: "1개월 이상 (만성 · 재발)", label: "1개월 이상", tag: "만성·재발" },
+];
+
 export const ITCH_STAGE_OPTIONS = [
   { value: 0, min: 0, max: 0, stage: "없음", desc: "가려움이 전혀 느껴지지 않음" },
   { value: 2, min: 1, max: 3, stage: "약함", desc: "가끔 신경 쓰이나 일상생활에 지장 없음" },
@@ -141,7 +148,7 @@ export function getSmartMedicationHints({ symptoms, bodyPart, itchScore, painSco
     cautionMap["더모베이트연고0.05%"] = "진물·감염주의";
     cautionMap["다이보베트연고"] = "진물·감염주의";
     cautionMap["리도멕스크림0.15%"] = "진물·감염주의";
-    rec.push("에스로반연고", "후시딘연고");
+    rec.push("후시딘연고", "마데카솔케어연고");
     if (hasItch) rec.push("지르텍정10mg");
     const uniqueOozing = [...new Set(rec)].slice(0, 3);
     return {

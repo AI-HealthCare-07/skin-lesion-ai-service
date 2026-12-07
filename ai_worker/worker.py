@@ -134,6 +134,17 @@ DISEASE_LIFESTYLE_MAP = {
 
 # Qdrant 미수록 피부과·약국 다빈도 의약품 상세 임상 사전 (등급·성분·DUR 메타데이터)
 EXTENDED_DRUG_CATALOG = {
+    "비판텐연고": {
+        "ingredient": "덱스판테놀 50mg/g (5%)",
+        "potency": 0,
+        "safe_for_face": True,
+        "drug_class": "BARRIER_REPAIR",
+        "guidance_summary": (
+            "효능·효과: 기저귀 발진, 건조·갈라진 피부 장벽 회복 및 경미한 피부염 보조. "
+            "용법·용량: 환부를 청결히 한 뒤 1일 1~수회 얇게 펴 바릅니다. "
+            "주의사항: 스테로이드나 항생제가 없는 순한 보습·재생 연고이나, 진물·고름이 동반된 감염성 상처 위에는 두껍게 밀폐 도포하지 마세요."
+        ),
+    },
     "프로토픽연고0.1%": {
         "ingredient": "타크로리무스수화물 0.1% (비스테로이드 면역조절제)",
         "potency": 0,
@@ -189,26 +200,28 @@ EXTENDED_DRUG_CATALOG = {
             "주의사항: 항생제 내성 방지를 위해 1주일 이내 단기 사용을 원칙으로 하며, 광범위한 화상에는 전문의 진료가 우선입니다."
         ),
     },
-    "마데카솔케어연고": {
-        "ingredient": "센텔라정량추출물 · 네오마이신황산염 (상처 보호·항생 복합제)",
+   "마데카솔케어연고": {
+        "ingredient": "센텔라정량추출물 10mg/g + 네오마이신황산염 3.5mg/g",
         "potency": 0,
         "safe_for_face": True,
-        "drug_class": "ANTIBIOTIC",
+        "drug_class": "WOUND_ANTIBIOTIC",
         "guidance_summary": (
-            "효능·효과: 가벼운 찰과상·열상·피부 손상 부위의 새살 재생 보조 및 2차 감염 예방. "
-            "용법·용량: 1일 1~2회 상처 부위를 소독 후 얇게 펴 바릅니다. "
-            "주의사항: 깊은 화상, 심한 출혈이나 진물·고름이 동반된 상처에는 임의 도포를 중단하고 진료를 받으세요."
+            "[상처 치유 + 국소 항생제 복합] "
+            "효능·효과: 긁힌 상처, 찰과상 등 2차 세균 감염 우려가 있는 경미한 상처 치유 보조. "
+            "용법·용량: 상처 부위를 소독·건조한 뒤 1일 1~2회 적당량을 바릅니다. "
+            "주의사항: 아미노글리코사이드계 항생제 과민증 환자는 사용을 피하고, 광범위 상처나 1주 이상 연속 연용은 권장하지 않습니다."
         ),
     },
     "미보연고": {
-        "ingredient": "베타시토스테롤 0.25% (화상·창상 보호 연고)",
+        "ingredient": "베타-시토스테롤 0.25% (생약 추출 연고)",
         "potency": 0,
         "safe_for_face": True,
         "drug_class": "BURN_CARE",
         "guidance_summary": (
-            "효능·효과: 경미한 1도 화상·햇볕 화상 및 표재성 피부 손상의 습윤 환경 보호. "
-            "용법·용량: 초기 냉각 처치 후 환부에 약 1mm 두께로 얇게 펴 바릅니다. "
-            "주의사항: 물집(수포)이 터졌거나 2도 이상 심한 화상·극심한 통증이 동반되면 즉시 화상 전문의 또는 응급 진료를 받으세요."
+            "[화상·열감 초기 보호 외용제] "
+            "효능·효과: 1도 및 경미한 2도 화상의 통증 완화 및 습윤 환경 보호. "
+            "용법·용량: 화상 부위를 식힌 뒤 1mm 두께로 가볍게 펴 바르고 4~6시간마다 교체합니다. "
+            "주의사항: 물집이 넓게 잡히거나 진물·고열이 동반된 심한 화상은 자가 처치를 멈추고 즉시 응급실·화상 전문의를 방문하세요."
         ),
     },
     "다이보베트연고": {
@@ -233,15 +246,28 @@ EXTENDED_DRUG_CATALOG = {
             "주의사항: 개인에 따라 졸음·나른함이 나타날 수 있으므로 복용 후 운전 및 음주를 피하세요."
         ),
     },
-    "알레그라정180mg": {
-        "ingredient": "펙소페나딘염산염 180mg (비진정성 경구 항히스타민제)",
+    "에스로반연고": {
+        "ingredient": "무피로신 20mg/g (2%)",
         "potency": 0,
         "safe_for_face": True,
-        "drug_class": "ORAL_ANTIHISTAMINE",
+        "drug_class": "ANTIBIOTIC",
         "guidance_summary": (
-            "효능·효과: 만성 특발성 두드러기 및 피부 알레르기 가려움증 완화. "
-            "용법·용량: 성인 기준 1일 1회 1정(180mg)을 식전 물과 함께 복용합니다. "
-            "주의사항: 자몽·오렌지·사과 주스와 함께 복용 시 약물 흡수가 감소할 수 있으므로 반드시 물로 복용하세요."
+            "[국소 항생제 연고] "
+            "효능·효과: 농가진, 모낭염, 종기 및 2차 세균 감염된 습진·외상 병변의 국소 치료. "
+            "용법·용량: 환부에 1일 2~3회 소량을 최대 10일간 얇게 바릅니다. "
+            "주의사항: 항생제 내성 방지를 위해 증상이 호전되면 임의 장기 연용을 피하고, 눈·코 점막 내부에는 직접 넣지 마세요."
+        ),
+    },
+    "알레그라정180mg": {
+        "ingredient": "펙소페나딘염산염 180mg (2세대 항히스타민제)",
+        "potency": 0,
+        "safe_for_face": True,
+        "drug_class": "ANTIHISTAMINE",
+        "guidance_summary": (
+            "[졸음이 적은 2세대 경구 항히스타민제] "
+            "효능·효과: 만성 특발성 두드러기 및 알레르기성 가려움증(소양증) 완화. "
+            "용법·용량: 성인 기준 1일 1회 1정(180mg)을 물과 함께 식전에 복용합니다. "
+            "주의사항: 자몽주스·오렌지주스·사과주스나 제산제와 함께 복용하면 약물 흡수가 떨어지므로 물로 복용하세요."
         ),
     },
 }
@@ -254,6 +280,190 @@ def _normalize_drug_key(name: str) -> str:
         cleaned = cleaned.replace(token, "")
     return cleaned
 
+def _extract_str_list(val) -> list:
+    """리스트 또는 JSON/쉼표 문자열을 안전하게 문자열 리스트로 변환"""
+    if not val:
+        return []
+    if isinstance(val, list):
+        return [str(x).strip() for x in val if str(x).strip()]
+    if isinstance(val, str):
+        s = val.strip()
+        if s.startswith("["):
+            try:
+                parsed = json.loads(s)
+                if isinstance(parsed, list):
+                    return [str(x).strip() for x in parsed if str(x).strip()]
+            except Exception:
+                pass
+        return [x.strip() for x in s.split(",") if x.strip()]
+    return []
+
+
+def _build_personal_condition_warnings(
+    allergies: list,
+    underlying_conditions: list,
+    body_part: str,
+    meds: list,
+    steroid_drugs_found: list,
+    is_pregnant: bool,
+) -> list:
+    """문진 폼에서 체크한 약물 알레르기 이력 및 기저질환·특수 상태 맞춤 DUR 경고 생성"""
+    warnings = []
+    cond_upper = [c.upper() for c in (underlying_conditions or [])]
+    cond_joined = " ".join(underlying_conditions or [])
+    allergy_joined = " ".join(allergies or [])
+
+    # 1) 기저질환 및 특수 상태 검증
+    if is_pregnant:
+        if steroid_drugs_found:
+            warnings.append({
+                "severity": "HIGH",
+                "warning_type": "PREGNANCY_STEROID_CAUTION",
+                "drug_name": f"임신·수유부 주의 ({', '.join(steroid_drugs_found)})",
+                "message": (
+                    f"임신 또는 수유 중에는 외용 스테로이드제({', '.join(steroid_drugs_found)})의 광범위·장기 사용 시 "
+                    "전신 흡수 위험이 있으므로 반드시 산부인과·피부과 전문의 확인 후 최소량만 사용하세요."
+                ),
+                "source_id": "PERSONAL_CONDITION_DUR",
+            })
+        else:
+            warnings.append({
+                "severity": "MODERATE",
+                "warning_type": "PREGNANCY_GENERAL_NOTICE",
+                "drug_name": "임신 중 또는 수유부 안전 안내",
+                "message": (
+                    "임신·수유부 상태가 선택되었습니다. 고용량 스테로이드, 레티노이드(비타민A 유도체) 및 일부 경구 약물은 "
+                    "태아·수유아에 영향을 줄 수 있으므로 모든 약물 사용 전 전문의·약사와 상담하세요."
+                ),
+                "source_id": "PERSONAL_CONDITION_DUR",
+            })
+
+    if any(k in c for c in cond_upper for k in ["PEDIATRIC", "INFANT", "CHILD"]) or any(k in cond_joined for k in ["영유아", "소아"]):
+        warnings.append({
+            "severity": "HIGH" if steroid_drugs_found else "MODERATE",
+            "warning_type": "PEDIATRIC_SAFETY_CAUTION",
+            "drug_name": "영유아·소아 환자 강도·도포량 주의",
+            "message": (
+                f"영유아·소아는 성인보다 피부 흡수율이 높아 외용 스테로이드({', '.join(steroid_drugs_found)}) 사용 시 "
+                "부신 억제·피부 위축 위험이 크므로 반드시 소아용 약한 등급 처방과 최소량(FTU)을 확인하세요."
+                if steroid_drugs_found
+                else "영유아·소아 환자가 선택되었습니다. 성인용 고강도 외용제·경구약 임의 사용을 피하고 연령·체중에 맞는 소아 처방을 확인하세요."
+            ),
+            "source_id": "PERSONAL_CONDITION_DUR",
+        })
+
+    if any("DIABETES" in c for c in cond_upper) or "당뇨" in cond_joined:
+        warnings.append({
+            "severity": "MODERATE",
+            "warning_type": "DIABETES_SKIN_CAUTION",
+            "drug_name": "당뇨병 기저질환 안전 주의",
+            "message": (
+                f"당뇨병 환자는 외용 스테로이드({', '.join(steroid_drugs_found)}) 도포 시 국소 면역 저하로 "
+                "2차 세균·진균 감염 위험이 커지고 상처 치유가 지연될 수 있으므로 발·상처 부위 사용에 각별히 주의하세요."
+                if steroid_drugs_found
+                else "당뇨병 기저질환이 선택되었습니다. 피부 상처 회복이 느리고 2차 감염 위험이 높으므로 수포·진물·발 병변 발생 시 조기에 전문의 진료를 받으세요."
+            ),
+            "source_id": "PERSONAL_CONDITION_DUR",
+        })
+
+    if any(k in c for c in cond_upper for k in ["HYPERTENSION", "CARDIO"]) or any(k in cond_joined for k in ["고혈압", "심혈관"]):
+        warnings.append({
+            "severity": "MODERATE",
+            "warning_type": "CARDIOVASCULAR_CAUTION",
+            "drug_name": "고혈압·심혈관 질환 복약 주의",
+            "message": (
+                "고혈압·심혈관 질환이 선택되었습니다. 일부 경구 항히스타민제(혈관수축제 복합제)나 전신 스테로이드·소염진통제는 "
+                "혈압 상승 및 심혈관 약물 상호작용을 유발할 수 있으므로 복용 중인 혈압약을 의료진에게 먼저 알리세요."
+            ),
+            "source_id": "PERSONAL_CONDITION_DUR",
+        })
+
+    if any(k in c for c in cond_upper for k in ["GLAUCOMA", "CATARACT"]) or any(k in cond_joined for k in ["녹내장", "백내장"]):
+        warnings.append({
+            "severity": "HIGH" if (body_part in ("FACE", "NECK") or steroid_drugs_found) else "MODERATE",
+            "warning_type": "OCULAR_STEROID_CAUTION",
+            "drug_name": "녹내장·백내장 (안면·눈가 스테로이드 주의)",
+            "message": (
+                "녹내장·백내장 이력이 선택되었습니다. 얼굴·눈 주위에 외용 스테로이드제를 도포하면 안압 상승으로 "
+                "녹내장이 악화되거나 백내장 위험이 높아지므로 눈 주변 도포를 절대 피하세요."
+            ),
+            "source_id": "PERSONAL_CONDITION_DUR",
+        })
+
+    # 2) 약물 알레르기 이력 검증
+    if "스테로이드" in allergy_joined:
+        warnings.append({
+            "severity": "HIGH",
+            "warning_type": "ALLERGY_STEROID_ALERT",
+            "drug_name": "약물 알레르기 주의 (스테로이드 외용제 과민증)",
+            "message": (
+                f"스테로이드 외용제 과민증이 등록되어 있으나 스테로이드 성분({', '.join(steroid_drugs_found)})이 입력되었습니다. "
+                "접촉 알레르기·발진 악화 위험이 있으므로 즉시 사용을 중단하고 비스테로이드 대체제 여부를 확인하세요."
+                if steroid_drugs_found
+                else "스테로이드 외용제 과민증이 등록되었습니다. 모든 외용 스테로이드 성분 도포를 피하고 진료 시 알레르기 이력을 먼저 고지하세요."
+            ),
+            "source_id": "PERSONAL_ALLERGY_DUR",
+        })
+
+    if "항히스타민" in allergy_joined:
+        ah_keywords = ["지르텍", "에바스텔", "알레그라", "세티리진", "에바스틴", "펙소페나딘", "로라타딘", "클로르페니라민"]
+        matched_ah = [m for m in meds if any(k in m for k in ah_keywords)]
+        warnings.append({
+            "severity": "HIGH" if matched_ah else "MODERATE",
+            "warning_type": "ALLERGY_ANTIHISTAMINE_ALERT",
+            "drug_name": "약물 알레르기·과민 주의 (항히스타민제)",
+            "message": (
+                f"항히스타민제 졸음·과민 이력이 등록되어 있으나 관련 약물({', '.join(matched_ah)})이 입력되었습니다. "
+                "심한 졸음·어지러움·과민 반응 위험이 있으므로 복용 및 운전·위험 기계 조작을 피하고 대체 처방을 상담하세요."
+                if matched_ah
+                else "항히스타민제 졸음·과민 이력이 등록되었습니다. 가려움 완화용 경구 항히스타민제(지르텍·에바스텔·알레그라 등) 복용 시 "
+                "과도한 진정·과민 반응이 나타날 수 있으므로 처방 전 의사·약사에게 알리세요."
+            ),
+            "source_id": "PERSONAL_ALLERGY_DUR",
+        })
+
+    if "항생제" in allergy_joined:
+        ab_keywords = ["에스로반", "후시딘", "마데카솔", "무피로신", "퓨시드산", "네오마이신"]
+        matched_ab = [m for m in meds if any(k in m for k in ab_keywords)]
+        warnings.append({
+            "severity": "HIGH" if matched_ab else "MODERATE",
+            "warning_type": "ALLERGY_ANTIBIOTIC_ALERT",
+            "drug_name": "약물 알레르기 주의 (항생제 과민 이력)",
+            "message": (
+                f"항생제 알레르기 이력이 등록되어 있습니다. 입력하신 국소 항생제({', '.join(matched_ab)}) 및 "
+                "2차 감염 치료용 경구 항생제 사용 전 교차 과민 반응 여부를 반드시 의사·약사와 확인하세요."
+                if matched_ab
+                else "항생제(페니실린·마크로라이드 등) 알레르기가 등록되었습니다. 2차 세균 감염 치료를 위해 경구·외용 항생제를 처방받을 때 반드시 알레르기 이력을 고지하세요."
+            ),
+            "source_id": "PERSONAL_ALLERGY_DUR",
+        })
+
+    if "진통소염제" in allergy_joined or "NSAID" in allergy_joined.upper():
+        warnings.append({
+            "severity": "MODERATE",
+            "warning_type": "ALLERGY_NSAID_ALERT",
+            "drug_name": "약물 알레르기 주의 (진통소염제·NSAIDs)",
+            "message": (
+                "진통소염제(NSAIDs) 알레르기 이력이 등록되었습니다. 통증·염증 완화를 위한 이부프로펜·나프록센·아스피린 및 "
+                "외용 소염진통 겔·파스 사용 시 두드러기·혈관부종이 유발될 수 있으므로 성분 확인 전 사용을 피하세요."
+            ),
+            "source_id": "PERSONAL_ALLERGY_DUR",
+        })
+
+    if "라놀린" in allergy_joined or "보습제" in allergy_joined:
+        warnings.append({
+            "severity": "MODERATE",
+            "warning_type": "ALLERGY_EXCIPIENT_ALERT",
+            "drug_name": "접촉 알레르기 주의 (라놀린·연고 기제 성분)",
+            "message": (
+                "라놀린·보습제 성분 접촉 알레르기가 등록되었습니다. 일부 연고·크림·보습제에 포함된 라놀린·향료·방부제가 "
+                "접촉 피부염을 악화시킬 수 있으므로 무향료·라놀린 프리(Lanolin-free) 제품인지 확인 후 소량 테스트하여 사용하세요."
+            ),
+            "source_id": "PERSONAL_ALLERGY_DUR",
+        })
+
+    return warnings
+
 
 def run_rag_and_dur_pipeline(
     body_part: str,
@@ -264,6 +474,8 @@ def run_rag_and_dur_pipeline(
     is_acute_red_flag: bool = False,
     acute_reason: str = "",
     low_confidence_flag: bool = False,
+    allergies: list = None,
+    underlying_conditions: list = None,
 ):
     """Qdrant 벡터 검색 리랭킹 + 입력 약품 전용 DUR 안전 필터링 + 급성 외상·화상 차단 파이프라인"""
     meds_str = ", ".join(meds) if meds else "처방약 미입력"
@@ -508,6 +720,21 @@ def run_rag_and_dur_pipeline(
             "source_id": "CLINICAL_DUR_ANTIFUNGAL",
         })
 
+        # Rule-Based DUR 5: 문진 폼에서 선택한 약물 알레르기 이력 및 기저질환·특수 상태 맞춤 경고
+    is_pregnant = bool(
+        (user and getattr(user, "is_pregnant_or_nursing", False))
+        or any("PREGNANT" in c.upper() or "임신" in c or "수유" in c for c in (underlying_conditions or []))
+    )
+    personal_warnings = _build_personal_condition_warnings(
+        allergies=allergies or [],
+        underlying_conditions=underlying_conditions or [],
+        body_part=body_part,
+        meds=meds,
+        steroid_drugs_found=steroid_drugs_found,
+        is_pregnant=is_pregnant,
+    )
+    dur_warnings.extend(personal_warnings)
+
     # (3) 부위별 FTU 정량 도포 가이드 계산
     part_label, ftu_amount = FTU_MAP.get(body_part, ("해당 환부", 2.0))
     if is_acute_red_flag:
@@ -569,6 +796,8 @@ def run_worker():
         body_part = task_data["body_part"]
         symptoms = task_data.get("symptoms", [])
         meds = task_data.get("current_medications", [])
+        allergies = _extract_str_list(task_data.get("allergies"))
+        underlying_conditions = _extract_str_list(task_data.get("underlying_conditions"))
 
         print(f"📥 작업 수신: {task_id} (Record #{record_id}, 부위: {body_part}, 약물: {meds})")
         db = SessionLocal()
@@ -635,8 +864,10 @@ def run_worker():
                 is_acute_red_flag=is_acute_red_flag,
                 acute_reason=acute_reason,
                 low_confidence_flag=low_confidence_flag,
+                allergies=allergies,
+                underlying_conditions=underlying_conditions,
             )
-
+        
             # 3단계: MySQL SCREENING_RESULTS 저장 (급성 외상·화상 및 저신뢰도 안전 문구 반영)
             if is_acute_red_flag:
                 final_risk = "EMERGENCY_ER" if (pain_score >= 8 or any(k in acute_reason for k in ["화상", "고열", "수포", "물집"])) else "HIGH_URGENT"
