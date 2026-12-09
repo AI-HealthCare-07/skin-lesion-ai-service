@@ -1,18 +1,16 @@
 import React, { useState, useEffect, useRef } from "react";
 import "./App.css";
 import EmergencyTriageBanner from "./EmergencyTriageBanner";
-import PersonalDurBanner from "./PersonalDurBanner";
 import ClinicalGuideCard from "./ClinicalGuideCard";
+import MedicationGuideCard, { getFilteredMedicationGuide } from "./MedicationGuideCard";
 import ReportChatBox from "./ReportChatBox";
 import MainWelcomePanel from "./MainWelcomePanel";
 import AppFooter from "./AppFooter";
 import HistoryDashboard from "./HistoryDashboard";
 import MedicationSchedulerCard from "./MedicationSchedulerCard";
 import DrugReferencePanel from "./DrugReferencePanel";
-import { parseMedicationSummary } from "./alertHelper";
 import {
   BODY_PART_LABELS,
-  TRIAGE_LABELS,
   ALLERGY_OPTIONS,
   CONDITION_OPTIONS,
   QUICK_MED_CHIPS,
@@ -39,7 +37,6 @@ const resolveImageUrl = (rawUrl) => {
 };
 
 export default function App() {
-  // 인증 및 사용자 상태
   const [currentUser, setCurrentUser] = useState(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authMode, setAuthMode] = useState("login");
@@ -48,13 +45,10 @@ export default function App() {
   const [authName, setAuthName] = useState("");
   const [authPregnant, setAuthPregnant] = useState(false);
 
-  // 탭 및 과거 이력 상태
   const [activeTab, setActiveTab] = useState("analyze");
   const [historyList, setHistoryList] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [compareIds, setCompareIds] = useState([]);
-
-  // 접근성 큰 글씨 모드 상태
   const [largeText, setLargeText] = useState(false);
 
   useEffect(() => {
@@ -64,7 +58,6 @@ export default function App() {
     };
   }, [largeText]);
 
-  // 1. 문진 및 이미지 입력 상태
   const [bodyPart, setBodyPart] = useState("TRUNK");
   const [onsetDuration, setOnsetDuration] = useState("");
   const [symptoms, setSymptoms] = useState("");
@@ -72,17 +65,16 @@ export default function App() {
   const [painScore, setPainScore] = useState(0);
   const [medications, setMedications] = useState("");
   const [medCategory, setMedCategory] = useState("ALL");
+  const [showAllMedChips, setShowAllMedChips] = useState(false);
   const [selectedAllergies, setSelectedAllergies] = useState([]);
   const [selectedConditions, setSelectedConditions] = useState([]);
   const [clinicalNote, setClinicalNote] = useState("");
   const [showExtraIntake, setShowExtraIntake] = useState(false);
 
-  // 이미지 업로드 & Grad-CAM 투명도
   const [imageFile, setImageFile] = useState(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState(null);
   const [heatmapOpacity, setHeatmapOpacity] = useState(0.65);
 
-  // OCR 상태
   const [ocrLoading, setOcrLoading] = useState(false);
   const ocrInputRef = useRef(null);
   const lesionInputRef = useRef(null);
@@ -97,7 +89,6 @@ export default function App() {
     setQueuedChatQuestion({ id: Date.now(), text: questionText });
   };
 
-  // 비동기 태스크 및 결과 리포트 상태
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [currentTaskId, setCurrentTaskId] = useState(null);
   const [taskStatus, setTaskStatus] = useState(null);
@@ -108,7 +99,6 @@ export default function App() {
   const [reportZone, setReportZone] = useState("screening");
   const [openPersonalIdx, setOpenPersonalIdx] = useState(null);
 
-
   const triggerToast = (msg) => {
     setToastMsg(msg);
     window.clearTimeout(window.__mediguideToastTimer);
@@ -117,7 +107,6 @@ export default function App() {
     }, 2600);
   };
 
-  // 가족 공유 링크 & PDF 인쇄 상태
   const [shareLinkInfo, setShareLinkInfo] = useState(null);
   const [sharedCaregiverView, setSharedCaregiverView] = useState(null);
   const [isPreparingPrint, setIsPreparingPrint] = useState(false);
@@ -135,13 +124,11 @@ export default function App() {
       .catch((err) => alert(err.message));
   }, []);
 
-  // 복약 스케줄러 & 알림 상태
   const [schedules, setSchedules] = useState([]);
   const [activeAlertBanner, setActiveAlertBanner] = useState(null);
   const [showScheduler, setShowScheduler] = useState(false);
   const triggeredMinuteRef = useRef("");
 
-  // 로그인 세션 복원
   useEffect(() => {
     const token = localStorage.getItem("mediguide_token");
     if (!token) return;
@@ -600,6 +587,7 @@ export default function App() {
     setImagePreviewUrl(null);
     setSymptoms("");
     setMedications("");
+    setShowAllMedChips(false);
     setSelectedAllergies([]);
     setSelectedConditions([]);
     setClinicalNote("");
@@ -677,12 +665,12 @@ export default function App() {
         .split(",")
         .map((s) => s.trim())
         .filter(Boolean);
-        const combinedClinicalNote = [
-       onsetDuration ? `[발병 시기: ${onsetDuration}]` : "",
-       clinicalNote.trim(),
-     ]
-       .filter(Boolean)
-       .join(" ");
+      const combinedClinicalNote = [
+        onsetDuration ? `[발병 시기: ${onsetDuration}]` : "",
+        clinicalNote.trim(),
+      ]
+        .filter(Boolean)
+        .join(" ");
 
       const token = localStorage.getItem("mediguide_token");
       const headers = {
@@ -739,7 +727,6 @@ export default function App() {
     await runAnalysisSubmission();
   };
 
-  // 가려움·통증 지수 변경 시 새로고침 없이 중앙 리포트 실시간 반영
   useEffect(() => {
     if (!report || !report.screening || !report.guide) return;
 
@@ -782,12 +769,6 @@ export default function App() {
       });
     }
 
-    const baseMeds = baseGuide.medication_guide || [];
-    const liveMeds =
-      pScore >= 8
-        ? baseMeds.filter((m) => !String(m.drug_name || "").startsWith("[질환 참고 약물]"))
-        : baseMeds;
-
     const baseLifestyle = (baseGuide.lifestyle_guide || []).filter(
       (tip) => !String(tip).startsWith("[실시간 지수 반영]")
     );
@@ -821,7 +802,6 @@ export default function App() {
         guide: {
           ...baseGuide,
           dur_warnings: liveWarnings,
-          medication_guide: liveMeds,
           lifestyle_guide: liveLifestyle,
         },
       };
@@ -840,8 +820,25 @@ export default function App() {
     );
   };
 
+  const smartHints = getSmartMedicationHints({
+    symptoms,
+    bodyPart,
+    itchScore,
+    painScore,
+  });
+
+  const { safeMedicationGuide, filteredRefNotices } = getFilteredMedicationGuide({
+    report,
+    symptoms,
+    bodyPart,
+    itchScore,
+    painScore,
+    selectedAllergies,
+    selectedConditions,
+  });
+
   const activeScheduleCount = schedules.filter((s) => s.is_active).length;
-  const medCount = report?.guide?.medication_guide?.length || 0;
+  const medCount = safeMedicationGuide.length;
   const selectedConditionLabels = CONDITION_OPTIONS.filter((c) =>
     selectedConditions.includes(c.code)
   ).map((c) => c.label);
@@ -856,12 +853,10 @@ export default function App() {
       reportRiskLevel === "HIGH" ||
       Number(painScore) >= 8);
 
-  const smartHints = getSmartMedicationHints({
-    symptoms,
-    bodyPart,
-    itchScore,
-    painScore,
-  });
+  const currentSymptomList = symptoms
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
 
   const currentMedList = medications
     .split(",")
@@ -878,7 +873,10 @@ export default function App() {
       const bRec = smartHints.recommendedMeds.includes(b.name) ? 1 : 0;
       return bRec - aRec;
     });
-const allDurWarnings = report?.guide?.dur_warnings || [];
+
+  const displayedMedChips = showAllMedChips ? sortedMedChips : sortedMedChips.slice(0, 6);
+
+  const allDurWarnings = report?.guide?.dur_warnings || [];
   const personalCondWarnings = allDurWarnings.filter(
     (w) =>
       w.source_id === "PERSONAL_CONDITION_DUR" ||
@@ -907,10 +905,10 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
   return (
     <div className={`app-shell mobile-view-${mobileTab}${largeText ? " large-text" : ""}`}>
       <style>{`
-        @media (min-width: 1280px) {
+        @media (min-width: 1024px) {
           .main-grid {
-            max-width: 1580px !important;
-            grid-template-columns: minmax(320px, 370px) minmax(0, 1.35fr) minmax(300px, 360px) !important;
+            max-width: 1380px !important;
+            grid-template-columns: minmax(340px, 400px) minmax(0, 1fr) !important;
             align-items: start;
           }
         }
@@ -918,17 +916,148 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
           width: 100%;
           min-width: 0;
         }
-          html, body, #root, .app-shell {
-       width: 100%;
-       max-width: 100%;
-       overflow-x: hidden;
-       box-sizing: border-box;
-     }
-     .top-nav, footer {
-       width: 100% !important;
-       max-width: 100% !important;
-       box-sizing: border-box;
-     }
+        .mg-drug-page-wrap aside {
+          max-height: none !important;
+        }
+        html, body, #root, .app-shell {
+          width: 100%;
+          max-width: 100%;
+          overflow-x: hidden;
+          box-sizing: border-box;
+        }
+        .top-nav, footer {
+          width: 100% !important;
+          max-width: 100% !important;
+          box-sizing: border-box;
+        }
+        .top-nav.mg-web-header {
+          position: sticky;
+          top: 0;
+          z-index: 40;
+          background: rgba(255, 255, 255, 0.94) !important;
+          backdrop-filter: blur(12px);
+          -webkit-backdrop-filter: blur(12px);
+          border-bottom: 1px solid #e2e8f0 !important;
+          box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04) !important;
+          color: #0f172a !important;
+          padding: 0.72rem 1.5rem !important;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 1rem;
+        }
+        .mg-web-header .brand-box {
+          display: flex;
+          align-items: center;
+          gap: 0.75rem;
+        }
+        .mg-web-header .brand-logo {
+          width: 42px;
+          height: 42px;
+          border-radius: 12px;
+          background: linear-gradient(135deg, #0d6efd 0%, #0a4296 100%) !important;
+          color: #ffffff !important;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 1.3rem;
+          box-shadow: 0 4px 12px rgba(13, 110, 253, 0.25);
+          flex-shrink: 0;
+        }
+        .mg-web-header .brand-title {
+          margin: 0;
+          font-size: 1.24rem !important;
+          font-weight: 800 !important;
+          letter-spacing: -0.02em;
+          color: #0f172a !important;
+          display: flex;
+          align-items: center;
+          gap: 0.35rem;
+        }
+        .mg-web-header .brand-sub {
+          margin: 0.12rem 0 0 0;
+          font-size: 0.76rem !important;
+          font-weight: 500;
+          color: #64748b !important;
+        }
+        .mg-web-header .tab-group {
+          background: #f1f5f9 !important;
+          border: 1px solid #e2e8f0;
+          padding: 0.24rem;
+          border-radius: 11px;
+        }
+        .mg-web-header .tab-btn {
+          color: #475569 !important;
+          font-weight: 700;
+          border-radius: 8px;
+        }
+        .mg-web-header .tab-btn:hover {
+          color: #0f172a !important;
+        }
+        .mg-web-header .tab-btn.active {
+          background: #ffffff !important;
+          color: #0d6efd !important;
+          box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08) !important;
+        }
+        .mg-nav-divider {
+          width: 1px;
+          height: 22px;
+          background: #e2e8f0;
+          margin: 0 0.15rem;
+        }
+        .mg-web-auth-btn {
+          background: linear-gradient(135deg, #0d6efd 0%, #0a4296 100%) !important;
+          color: #ffffff !important;
+          border: none !important;
+          border-radius: 9px !important;
+          padding: 0.44rem 0.9rem !important;
+          font-size: 0.81rem !important;
+          font-weight: 700 !important;
+          cursor: pointer;
+          box-shadow: 0 3px 10px rgba(13, 110, 253, 0.22);
+          white-space: nowrap;
+        }
+        .mg-web-auth-btn:hover {
+          filter: brightness(1.05);
+        }
+        @media (max-width: 860px) {
+          .top-nav.mg-web-header {
+            padding: 0.65rem 0.9rem !important;
+            flex-wrap: wrap;
+          }
+          .mg-nav-divider {
+            display: none;
+          }
+          .mobile-cat-bar {
+            grid-template-columns: repeat(3, 1fr) !important;
+          }
+        }
+        @media (max-width: 640px) {
+          .mg-web-header .nav-actions {
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+          }
+          .mg-web-header .tab-group {
+            width: 100%;
+            display: grid !important;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.2rem;
+          }
+          .mg-web-header .tab-btn {
+            font-size: clamp(0.64rem, 2.9vw, 0.75rem) !important;
+            padding: 0.42rem 0.12rem !important;
+            white-space: nowrap;
+            word-break: keep-all;
+            letter-spacing: -0.04em;
+            text-align: center;
+            justify-content: center;
+          }
+          .mg-drug-page-wrap {
+            padding: 0 0.65rem !important;
+          }
+        }
         .mg-zone-tabs {
           display: grid;
           grid-template-columns: repeat(3, 1fr);
@@ -1017,9 +1146,6 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
             padding: 0 !important;
             margin: 0 !important;
           }
-          .mg-drug-ref-col {
-            display: none !important;
-          }
           .mg-print-sheet-header {
             display: block !important;
             margin-bottom: 1rem !important;
@@ -1043,94 +1169,94 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
       `}</style>
 
       {activeAlertBanner && (
-        <div className="no-print" style={{ background: "#0d6efd", color: "#fff", padding: "0.75rem 1.25rem", display: "flex", justifyContent: "space-between", alignItems: "center", fontWeight: 600 }}>
+        <div
+          className="no-print"
+          style={{
+            background: "#0d6efd",
+            color: "#fff",
+            padding: "0.75rem 1.25rem",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            fontWeight: 600,
+          }}
+        >
           <span>{activeAlertBanner}</span>
           <button
             type="button"
             onClick={() => setActiveAlertBanner(null)}
-            style={{ background: "rgba(255,255,255,0.2)", border: "none", color: "#fff", borderRadius: "8px", padding: "0.3rem 0.7rem", cursor: "pointer" }}
+            style={{
+              background: "rgba(255,255,255,0.2)",
+              border: "none",
+              color: "#fff",
+              borderRadius: "8px",
+              padding: "0.3rem 0.7rem",
+              cursor: "pointer",
+            }}
           >
             확인 · 닫기
           </button>
         </div>
       )}
 
-      {/* 상단 내비게이션 헤더 */}
-      <header className="top-nav no-print">
+      <header className="top-nav mg-web-header no-print">
         {activeTab === "analyze" && !sharedCaregiverView && (
-       <nav className="mobile-cat-bar no-print" aria-label="모바일 화면 카테고리">
-         <button
-           type="button"
-           className={`mobile-cat-btn ${mobileTab === "form" ? "active" : ""}`}
-           onClick={() => setMobileTab("form")}
-         >
-           🩺 문진 · 분석
-         </button>
-         <button
-           type="button"
-           className={`mobile-cat-btn ${mobileTab === "guide" ? "active" : ""}`}
-           onClick={() => setMobileTab("guide")}
-         >
-           🚀 가이드 · 체험
-         </button>
-         <button
-           type="button"
-           className={`mobile-cat-btn ${mobileTab === "safety" ? "active" : ""}`}
-           onClick={() => setMobileTab("safety")}
-         >
-           🛡️ 안전 · FAQ
-         </button>
-         <button
-           type="button"
-           className={`mobile-cat-btn ${mobileTab === "drugs" ? "active" : ""}`}
-           onClick={() => setMobileTab("drugs")}
-         >
-           💊 약품 사전
-         </button>
-       </nav>
-     )}
+          <nav className="mobile-cat-bar no-print" aria-label="모바일 화면 카테고리">
+            <button
+              type="button"
+              className={`mobile-cat-btn ${mobileTab === "form" ? "active" : ""}`}
+              onClick={() => setMobileTab("form")}
+            >
+              🩺 문진 · 분석
+            </button>
+            <button
+              type="button"
+              className={`mobile-cat-btn ${mobileTab === "guide" ? "active" : ""}`}
+              onClick={() => setMobileTab("guide")}
+            >
+              🚀 가이드 · 체험
+            </button>
+            <button
+              type="button"
+              className={`mobile-cat-btn ${mobileTab === "safety" ? "active" : ""}`}
+              onClick={() => setMobileTab("safety")}
+            >
+              🛡️ 안전 · FAQ
+            </button>
+          </nav>
+        )}
 
-        <div className="brand-box">
+        <div
+          className="brand-box"
+          onClick={() => setActiveTab("analyze")}
+          style={{ cursor: "pointer" }}
+          title="MediGuide AI 홈으로 이동"
+        >
           <div className="brand-logo">🩺</div>
           <div>
-            <h1 className="brand-title">MediGuide AI</h1>
+            <h1 className="brand-title">
+              <span>MediGuide</span>
+              <span style={{ color: "#0d6efd" }}>AI</span>
+              <span
+                style={{
+                  fontSize: "0.66rem",
+                  fontWeight: 800,
+                  color: "#0369a1",
+                  background: "#e0f2fe",
+                  border: "1px solid #bae6fd",
+                  padding: "0.1rem 0.45rem",
+                  borderRadius: "999px",
+                  marginLeft: "0.15rem",
+                }}
+              >
+                CDSS
+              </span>
+            </h1>
             <p className="brand-sub">피부 병변 스크리닝 · 식약처 DUR · FTU 맞춤형 복약 가이드</p>
           </div>
         </div>
 
         <div className="nav-actions">
-          <button
-            type="button"
-            className="btn-outline"
-            style={{
-              whiteSpace: "nowrap",
-              fontSize: "0.8rem",
-              padding: "0.38rem 0.7rem",
-              background: largeText ? "#eff6ff" : "rgba(255,255,255,0.14)",
-              color: largeText ? "#0a4296" : "#ffffff",
-              borderColor: largeText ? "#bfdbfe" : "rgba(255,255,255,0.32)",
-            }}
-            onClick={() => {
-              setLargeText((prev) => !prev);
-              triggerToast(!largeText ? "🔍 큰 글씨 모드가 켜졌습니다" : "🔍 기본 글씨 크기로 돌아왔습니다");
-            }}
-            title="어르신·보호자용 큰 글씨 모드 전환"
-          >
-            {largeText ? "🔍 기본 글씨" : "🔍 큰 글씨"}
-          </button>
-
-          <button
-            type="button"
-            className="header-live-widget badge-pill badge-info"
-            style={{ whiteSpace: "nowrap", border: "none", cursor: "pointer" }}
-            onClick={() => {
-              setActiveTab("analyze");
-              setShowScheduler(true);
-            }}
-            title="복약 · 도포 알림 스케줄러 열기"
-          >
-            ⏰ 복약 알림 {activeScheduleCount}건
-          </button>
           <div className="tab-group">
             <button
               type="button"
@@ -1141,6 +1267,13 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
             </button>
             <button
               type="button"
+              className={`tab-btn ${activeTab === "drugs" ? "active" : ""}`}
+              onClick={() => setActiveTab("drugs")}
+            >
+              💊 의약품 성분 사전
+            </button>
+            <button
+              type="button"
               className={`tab-btn ${activeTab === "history" ? "active" : ""}`}
               onClick={() => setActiveTab("history")}
             >
@@ -1148,17 +1281,68 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
             </button>
           </div>
 
+          <span className="mg-nav-divider" />
+
+          <button
+            type="button"
+            className="header-live-widget badge-pill badge-info"
+            style={{
+              whiteSpace: "nowrap",
+              border: "1px solid #bfdbfe",
+              background: "#eff6ff",
+              color: "#0d6efd",
+              cursor: "pointer",
+            }}
+            onClick={() => {
+              setActiveTab("analyze");
+              setShowScheduler(true);
+            }}
+            title="복약 · 도포 알림 스케줄러 열기"
+          >
+            ⏰ 복약 알림 {activeScheduleCount}건
+          </button>
+
+          <button
+            type="button"
+            className="btn-outline"
+            style={{
+              whiteSpace: "nowrap",
+              fontSize: "0.8rem",
+              padding: "0.4rem 0.72rem",
+              background: largeText ? "#eff6ff" : "#f8fafc",
+              color: largeText ? "#0d6efd" : "#334155",
+              borderColor: largeText ? "#93c5fd" : "#cbd5e1",
+            }}
+            onClick={() => {
+              setLargeText((prev) => !prev);
+              triggerToast(!largeText ? "🔍 큰 글씨 모드가 켜졌습니다" : "🔍 기본 글씨 크기로 돌아왔습니다");
+            }}
+            title="어르신·보호자용 큰 글씨 모드 전환"
+          >
+            {largeText ? "🔍 기본 글씨" : "🔍 큰 글씨"}
+          </button>
+
           {currentUser ? (
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-              <span className="badge-pill badge-info">👤 {currentUser.name || currentUser.full_name}님</span>
-              <button type="button" className="btn-outline" onClick={handleLogout}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
+              <span
+                className="badge-pill badge-info"
+                style={{ background: "#f0fdf4", color: "#15803d", border: "1px solid #bbf7d0" }}
+              >
+                👤 {currentUser.name || currentUser.full_name}님
+              </span>
+              <button
+                type="button"
+                className="btn-outline"
+                style={{ color: "#475569", borderColor: "#cbd5e1", background: "#ffffff" }}
+                onClick={handleLogout}
+              >
                 로그아웃
               </button>
             </div>
           ) : (
             <button
               type="button"
-              className="btn-outline"
+              className="mg-web-auth-btn"
               onClick={() => {
                 setAuthMode("login");
                 setShowAuthModal(true);
@@ -1170,7 +1354,6 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
         </div>
       </header>
 
-      {/* 회원가입 / 로그인 모달 */}
       {showAuthModal && (
         <div className="modal-backdrop no-print" onClick={() => setShowAuthModal(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
@@ -1255,7 +1438,6 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
         </div>
       )}
 
-      {/* 보호자 공유 뷰 / 히스토리 탭 / 메인 3단 분석 뷰 */}
       {sharedCaregiverView ? (
         <main style={{ maxWidth: "760px", margin: "1.5rem auto", padding: "0 1.25rem" }}>
           <div className="card" style={{ padding: "1.6rem" }}>
@@ -1291,6 +1473,58 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
             )}
           </div>
         </main>
+      ) : activeTab === "drugs" ? (
+        <main
+          className="no-print mg-drug-page-wrap"
+          style={{ maxWidth: "1080px", margin: "1.4rem auto", padding: "0 1.25rem" }}
+        >
+          <div
+            className="card"
+            style={{
+              padding: "1rem 1.25rem",
+              marginBottom: "1rem",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: "0.75rem",
+              wordBreak: "keep-all",
+            }}
+          >
+            <div>
+              <div style={{ fontSize: "0.92rem", fontWeight: 800, color: "#0f172a" }}>
+                💊 문진 보유 의약품 연동 사전
+              </div>
+              <div style={{ fontSize: "0.8rem", color: "#475569", marginTop: "0.2rem" }}>
+                현재 문진에 담긴 약품:{" "}
+                <strong style={{ color: "#0d6efd" }}>
+                  {medications.trim() || "없음 (아래 목록에서 '+ 담기'를 누르면 문진에 자동 추가됩니다)"}
+                </strong>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="mg-web-auth-btn"
+              onClick={() => {
+                setActiveTab("analyze");
+                setMobileTab("form");
+              }}
+            >
+              🔍 문진 · AI 분석 화면으로 이동 →
+            </button>
+          </div>
+
+          <DrugReferencePanel
+            selectedMedsText={medications}
+            onToggleMed={(drugName) => {
+              handleQuickAddMedicationChip(drugName);
+              triggerToast(`💊 '${drugName}' 문진 약품 목록이 업데이트되었습니다`);
+            }}
+            bodyPart={bodyPart}
+            symptoms={symptoms}
+            painScore={painScore}
+          />
+        </main>
       ) : activeTab === "history" ? (
         <HistoryDashboard
           historyList={historyList}
@@ -1306,14 +1540,62 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
         />
       ) : (
         <main className="main-grid">
-          {/* 1열 (좌측): 문진 폼 + 복약 알림 스케줄러 + 안전 원칙 */}
           <div className="no-print">
             <section className="card m-sec-form">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.8rem" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.55rem" }}>
                 <h2 className="card-title" style={{ margin: 0 }}>1. 피부 병변 문진</h2>
                 <button type="button" className="btn-outline" style={{ fontSize: "0.76rem", padding: "0.3rem 0.65rem" }} onClick={handleResetCase}>
                   🔄 입력 초기화
                 </button>
+              </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: "0.32rem",
+                  marginBottom: "0.85rem",
+                  padding: "0.42rem 0.55rem",
+                  background: "#f8fafc",
+                  border: "1px solid #e2e8f0",
+                  borderRadius: "9px",
+                  fontSize: "0.71rem",
+                  fontWeight: 700,
+                }}
+              >
+                <span
+                  style={{
+                    color: currentSymptomList.length > 0 ? "#0d6efd" : "#64748b",
+                    background: currentSymptomList.length > 0 ? "#eff6ff" : "#ffffff",
+                    border: "1px solid #dbeafe",
+                    padding: "0.14rem 0.48rem",
+                    borderRadius: "999px",
+                  }}
+                >
+                  증상 {currentSymptomList.length}개
+                </span>
+                <span
+                  style={{
+                    color: currentMedList.length > 0 ? "#0369a1" : "#64748b",
+                    background: currentMedList.length > 0 ? "#f0f9ff" : "#ffffff",
+                    border: "1px solid #bae6fd",
+                    padding: "0.14rem 0.48rem",
+                    borderRadius: "999px",
+                  }}
+                >
+                  약품 {currentMedList.length}종
+                </span>
+                <span
+                  style={{
+                    color: imageFile ? "#15803d" : "#64748b",
+                    background: imageFile ? "#f0fdf4" : "#ffffff",
+                    border: imageFile ? "1px solid #bbf7d0" : "1px solid #e2e8f0",
+                    padding: "0.14rem 0.48rem",
+                    borderRadius: "999px",
+                  }}
+                >
+                  {imageFile ? "📷 사진 첨부됨" : "📷 사진 미첨부"}
+                </span>
               </div>
 
               <form onSubmit={handleSubmitAnalysis}>
@@ -1338,7 +1620,7 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
                       </span>
                     )}
                   </div>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "0.35rem" }}>
                     {ONSET_DURATION_OPTIONS.map((opt) => {
                       const isSelected = onsetDuration === opt.value;
                       return (
@@ -1350,11 +1632,13 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
                             border: isSelected ? "1px solid #0d6efd" : "1px solid #cbd5e1",
                             background: isSelected ? "#eff6ff" : "#f8fafc",
                             color: isSelected ? "#0d6efd" : "#475569",
-                            borderRadius: "999px",
-                            padding: "0.24rem 0.62rem",
+                            borderRadius: "8px",
+                            padding: "0.32rem 0.45rem",
                             fontSize: "0.74rem",
                             fontWeight: 700,
                             cursor: "pointer",
+                            textAlign: "center",
+                            whiteSpace: "nowrap",
                           }}
                         >
                           {isSelected ? `✓ ${opt.label}` : opt.label}
@@ -1375,12 +1659,9 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
                   />
 
                   <span className="mg-chip-hint">자주 나타나는 증상 빠른 선택 (클릭 시 추가·해제)</span>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "0.32rem" }}>
                     {QUICK_SYMPTOM_CHIPS.map((sym) => {
-                      const isSelected = symptoms
-                        .split(",")
-                        .map((s) => s.trim())
-                        .includes(sym);
+                      const isSelected = currentSymptomList.includes(sym);
                       return (
                         <button
                           key={sym}
@@ -1390,11 +1671,15 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
                             border: isSelected ? "1px solid #0d6efd" : "1px solid #cbd5e1",
                             background: isSelected ? "#eff6ff" : "#f8fafc",
                             color: isSelected ? "#0d6efd" : "#475569",
-                            borderRadius: "999px",
-                            padding: "0.2rem 0.55rem",
-                            fontSize: "0.72rem",
+                            borderRadius: "8px",
+                            padding: "0.28rem 0.25rem",
+                            fontSize: "0.71rem",
                             fontWeight: 600,
                             cursor: "pointer",
+                            textAlign: "center",
+                            whiteSpace: "nowrap",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
                           }}
                         >
                           {isSelected ? `✓ ${sym}` : `+ ${sym}`}
@@ -1404,7 +1689,6 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
                   </div>
                 </div>
 
-                {/* 가려움 · 통증 5단계 가로 압축 선택기 */}
                 <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem", marginBottom: "0.85rem" }}>
                   {[
                     {
@@ -1500,19 +1784,29 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
                   })}
                 </div>
 
-                {/* 처방/보유 의약품 & 스마트 추천 칩 */}
                 <div className="form-group">
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.38rem" }}>
                     <label className="form-label" style={{ margin: 0 }}>처방/보유 의약품</label>
-                    <button
-                      type="button"
-                      className="btn-outline"
-                      style={{ fontSize: "0.74rem", padding: "0.22rem 0.55rem", color: "#0d6efd", borderColor: "#bfdbfe" }}
-                      onClick={() => ocrInputRef.current?.click()}
-                      disabled={ocrLoading}
-                    >
-                      {ocrLoading ? "⏳ OCR 판독 중..." : "📷 처방전 OCR 자동입력"}
-                    </button>
+                    <div style={{ display: "flex", gap: "0.3rem" }}>
+                      <button
+                        type="button"
+                        className="btn-outline"
+                        style={{ fontSize: "0.73rem", padding: "0.22rem 0.5rem", color: "#475569", borderColor: "#cbd5e1" }}
+                        onClick={() => setActiveTab("drugs")}
+                        title="27종 의약품 성분·장단점 백과사전 열기"
+                      >
+                        💊 성분 사전
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-outline"
+                        style={{ fontSize: "0.73rem", padding: "0.22rem 0.52rem", color: "#0d6efd", borderColor: "#bfdbfe" }}
+                        onClick={() => ocrInputRef.current?.click()}
+                        disabled={ocrLoading}
+                      >
+                        {ocrLoading ? "⏳ OCR 판독 중..." : "📷 처방전 OCR"}
+                      </button>
+                    </div>
                     <input
                       ref={ocrInputRef}
                       type="file"
@@ -1525,7 +1819,7 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
                   <input
                     className="form-control"
                     type="text"
-                    placeholder="예: 리도멕스크림0.15%, 프로토픽연고0.1%, 지르텍정10mg"
+                    placeholder="예: 리도멕스크림, 프로토픽연고, 지르텍정"
                     value={medications}
                     onChange={(e) => setMedications(e.target.value)}
                   />
@@ -1576,7 +1870,7 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
                     )}
                   </div>
 
-                  <div style={{ display: "flex", gap: "0.28rem", flexWrap: "wrap", marginTop: "0.42rem", marginBottom: "0.35rem" }}>
+                  <div style={{ display: "flex", gap: "0.28rem", flexWrap: "wrap", marginTop: "0.45rem", marginBottom: "0.38rem" }}>
                     {[
                       { id: "ALL", label: `전체 (${QUICK_MED_CHIPS.length})` },
                       { id: "STEROID", label: "스테로이드" },
@@ -1588,13 +1882,16 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
                         <button
                           key={tab.id}
                           type="button"
-                          onClick={() => setMedCategory(tab.id)}
+                          onClick={() => {
+                            setMedCategory(tab.id);
+                            setShowAllMedChips(false);
+                          }}
                           style={{
                             border: active ? "1px solid #0d6efd" : "1px solid #e2e8f0",
                             background: active ? "#eff6ff" : "#f8fafc",
                             color: active ? "#0d6efd" : "#64748b",
                             borderRadius: "6px",
-                            padding: "0.16rem 0.45rem",
+                            padding: "0.18rem 0.46rem",
                             fontSize: "0.7rem",
                             fontWeight: 700,
                             cursor: "pointer",
@@ -1606,8 +1903,8 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
                     })}
                   </div>
 
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "0.3rem", maxHeight: "108px", overflowY: "auto", paddingRight: "0.15rem" }}>
-                    {sortedMedChips.map((item) => {
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "0.32rem" }}>
+                    {displayedMedChips.map((item) => {
                       const med = item.name;
                       const isSelected = currentMedList.includes(med);
                       const isRecommended = smartHints.recommendedMeds.includes(med);
@@ -1631,25 +1928,6 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
                         textStyle = "#15803d";
                       }
 
-                      const allDurWarnings = report?.guide?.dur_warnings || [];
-  const personalCondWarnings = allDurWarnings.filter(
-    (w) =>
-      w.source_id === "PERSONAL_CONDITION_DUR" ||
-      w.source_id === "PERSONAL_ALLERGY_DUR" ||
-      String(w.warning_type || "").startsWith("PERSONAL_") ||
-      String(w.warning_type || "").startsWith("ALLERGY_") ||
-      ["PREGNANCY_STEROID_CAUTION", "PREGNANCY_GENERAL_NOTICE", "PEDIATRIC_SAFETY_CAUTION", "DIABETES_SKIN_CAUTION", "CARDIOVASCULAR_CAUTION", "OCULAR_STEROID_CAUTION"].includes(w.warning_type)
-  );
-  const topUrgentWarnings = allDurWarnings.filter(
-    (w) =>
-      w.source_id === "CLINICAL_SAFETY_TRIAGE" ||
-      w.source_id === "LIVE_SYMPTOM_TRIAGE" ||
-      w.warning_type === "ACUTE_TRAUMA_OR_BURN_CONTRAINDICATION"
-  );
-  const medDurWarnings = allDurWarnings.filter(
-    (w) => !personalCondWarnings.includes(w) && !topUrgentWarnings.includes(w)
-  );
-
                       return (
                         <button
                           key={med}
@@ -1660,7 +1938,7 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
                             background: bgStyle,
                             color: textStyle,
                             borderRadius: "999px",
-                            padding: "0.2rem 0.55rem",
+                            padding: "0.22rem 0.55rem",
                             fontSize: "0.72rem",
                             fontWeight: isSelected || isRecommended ? 700 : 600,
                             cursor: "pointer",
@@ -1684,9 +1962,31 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
                       );
                     })}
                   </div>
+
+                  {sortedMedChips.length > 6 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllMedChips((prev) => !prev)}
+                      style={{
+                        marginTop: "0.42rem",
+                        width: "100%",
+                        border: "1px dashed #cbd5e1",
+                        background: "#f8fafc",
+                        color: "#475569",
+                        borderRadius: "8px",
+                        padding: "0.28rem 0.5rem",
+                        fontSize: "0.72rem",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      {showAllMedChips
+                        ? "▲ 의약품 칩 접기"
+                        : `▼ 의약품 칩 더 보기 (+${sortedMedChips.length - 6}종)`}
+                    </button>
+                  )}
                 </div>
 
-                {/* 선택형 알레르기·기저질환 아코디언 */}
                 <div className="form-group">
                   <button
                     type="button"
@@ -1762,10 +2062,9 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
                   )}
                 </div>
 
-                {/* 병변 사진 업로드 */}
                 <div className="form-group">
                   <label className="form-label">실제 병변 사진 파일 첨부</label>
-                  <label className="upload-dropzone" style={{ display: "block" }}>
+                  <label className="upload-dropzone" style={{ display: "block", wordBreak: "keep-all" }}>
                     {imagePreviewUrl ? (
                       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.75rem" }}>
                         <img
@@ -1823,10 +2122,33 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
                       onChange={handleImageChange}
                     />
                   </label>
+
+                  <div
+                    style={{
+                      marginTop: "0.45rem",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "0.4rem",
+                      background: "#f0fdf4",
+                      border: "1px solid #bbf7d0",
+                      borderRadius: "8px",
+                      padding: "0.42rem 0.62rem",
+                      fontSize: "0.73rem",
+                      color: "#166534",
+                      lineHeight: 1.4,
+                      wordBreak: "keep-all",
+                    }}
+                  >
+                    <span style={{ flexShrink: 0 }}>💡</span>
+                    <span>
+                      <strong>촬영 팁:</strong> 밝은 실내 조명에서 초점을 맞춰 촬영하고, 처방전은 상단{" "}
+                      <strong>[📷 처방전 OCR]</strong> 버튼으로 불러오세요.
+                    </span>
+                  </div>
                 </div>
 
                 {sampleNotice && (
-                  <div style={{ marginBottom: "0.65rem", padding: "0.55rem 0.75rem", background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: "8px", fontSize: "0.78rem", color: "#1d4ed8", fontWeight: 600 }}>
+                  <div style={{ marginBottom: "0.65rem", padding: "0.55rem 0.75rem", background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: "8px", fontSize: "0.78rem", color: "#1d4ed8", fontWeight: 600, wordBreak: "keep-all" }}>
                     ✨ {sampleNotice}
                   </div>
                 )}
@@ -1837,7 +2159,6 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
               </form>
             </section>
 
-            {/* 분리된 복약·도포 알림 스케줄러 카드 */}
             <MedicationSchedulerCard
               schedules={schedules}
               activeScheduleCount={activeScheduleCount}
@@ -1852,30 +2173,8 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
                 )
               }
             />
-
-            {/* 좌측 최하단 신뢰 · 개인정보 안심 원칙 카드 */}
-            <section className="card m-sec-safety" style={{ padding: "1.15rem 1.25rem" }}>
-              <div style={{ fontSize: "0.9rem", fontWeight: 800, color: "#0f172a", marginBottom: "0.7rem" }}>
-                🛡️ 안심하고 이용하세요 · 안전 원칙
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: "0.55rem" }}>
-                <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "0.7rem 0.85rem" }}>
-                  <strong style={{ fontSize: "0.82rem", color: "#1e293b", display: "block", marginBottom: "0.15rem" }}>🏛️ 식약처 · 심평원 기준 검증</strong>
-                  <div style={{ fontSize: "0.76rem", color: "#64748b", lineHeight: 1.45 }}>e약은요 의약품 정보와 DUR 안전 기준을 바탕으로 부위 금기 및 중복 복약을 점검합니다.</div>
-                </div>
-                <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "0.7rem 0.85rem" }}>
-                  <strong style={{ fontSize: "0.82rem", color: "#1e293b", display: "block", marginBottom: "0.15rem" }}>🔒 민감 사진 안심 처리</strong>
-                  <div style={{ fontSize: "0.76rem", color: "#64748b", lineHeight: 1.45 }}>비로그인 체험 시 진단 기록은 계정에 영구 귀속되지 않으며, 분석 목적 외 외부에 공개되지 않습니다.</div>
-                </div>
-                <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "0.7rem 0.85rem" }}>
-                  <strong style={{ fontSize: "0.82rem", color: "#1e293b", display: "block", marginBottom: "0.15rem" }}>🩺 진료 준비용 참고 리포트</strong>
-                  <div style={{ fontSize: "0.76rem", color: "#64748b", lineHeight: 1.45 }}>병원 방문 전 증상과 보유 약물을 한 장의 PDF로 정리해 의료진과 빠르게 상담할 수 있습니다.</div>
-                </div>
-              </div>
-            </section>
           </div>
 
-          {/* 2열 (중앙): 진행률, 안전 배너, 진료 준비 도구, 구역별 결과 리포트 */}
           <section className="mg-right-col">
             {taskStatus && (() => {
               const isCompleted = taskStatus.status === "COMPLETED";
@@ -1962,6 +2261,8 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
                   autoSubmitLesionRef.current = true;
                   lesionInputRef.current?.click();
                 }}
+                onOpenDrugsTab={() => setActiveTab("drugs")}
+                onOpenScheduler={() => setShowScheduler(true)}
               />
             )}
 
@@ -2331,143 +2632,23 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
                   </div>
                 </div>
 
-                {/* 구역 2: 연고 적정량(FTU) 및 보유 의약품 복약 가이드 */}
+                {/* 구역 2: 분리된 연고 적정량(FTU) 및 맞춤형 복약 가이드 컴포넌트 */}
                 <div
                   className="mg-report-zone-panel"
                   style={{ display: reportZone === "medication" ? "block" : "none" }}
                 >
-                  <div className="card">
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.85rem" }}>
-                      <h2 className="card-title" style={{ margin: 0 }}>연고 적정량(FTU) 및 맞춤형 복약 가이드</h2>
-                      <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "#0369a1", background: "#e0f2fe", border: "1px solid #bae6fd", borderRadius: "999px", padding: "0.26rem 0.72rem" }}>
-                        식약처 e약은요 · 심평원 DUR 검증
-                      </span>
-                    </div>
-                    {medDurWarnings.length > 0 && (
-                      <div style={{ display: "flex", flexDirection: "column", gap: "0.55rem", marginBottom: "0.85rem" }}>
-                        {medDurWarnings.map((warn, idx) => (
-                          <div key={`med-dur-${idx}`} className="alert-box alert-danger" style={{ marginBottom: 0, wordBreak: "keep-all" }}>
-                            <div className="alert-title">⚠️ [DUR 약물 중복 · 금기 경고 - {warn.drug_name}]</div>
-                            <div style={{ fontSize: "0.84rem", lineHeight: 1.5 }}>{warn.warning_message || warn.message}</div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    <div className="ftu-box" style={{ wordBreak: "keep-all" }}>
-                      <strong>
-                        📏 권장 도포량 ({report.guide.ftu_dosage_guide.body_part_label}): {report.guide.ftu_dosage_guide.recommended_ftu} FTU
-                        {typeof (report.guide.ftu_dosage_guide.estimated_grams ?? report.guide.ftu_dosage_guide.recommended_grams) === "number"
-                          ? ` (${report.guide.ftu_dosage_guide.estimated_grams ?? report.guide.ftu_dosage_guide.recommended_grams}g)`
-                          : ""}
-                      </strong>
-                      <div style={{ marginTop: "0.25rem", lineHeight: 1.5 }}>{report.guide.ftu_dosage_guide.instruction}</div>
-                    </div>
-
-                    {report.guide.medication_guide.length === 0 ? (
-                      <div
-                        style={{
-                          marginTop: "0.9rem",
-                          padding: "1rem 1.1rem",
-                          background: "#fffbeb",
-                          border: "1px solid #fde68a",
-                          borderRadius: "12px",
-                          fontSize: "0.84rem",
-                          color: "#92400e",
-                          lineHeight: 1.55,
-                          wordBreak: "keep-all",
-                        }}
-                      >
-                        <strong>🛡️ 안전 우선 보호 안내:</strong> 현재 입력된 보유 의약품이 없거나, 급성 화상·물집·고통증·저신뢰도 병변이 감지되어 임의의 외용 스테로이드 참고 약물 추천이 제한되었습니다. 자가 연고 도포를 피하고 피부과 전문의 진료 후 처방에 따라 사용해 주세요.
-                      </div>
-                    ) : (
-                      <div className="mg-med-grid">
-                        {report.guide.medication_guide.map((m, idx) => {
-                          const { gradeBadge, lines } = parseMedicationSummary(m.guidance_summary);
-                          const isHighPotency = gradeBadge.includes("1등급") || gradeBadge.includes("초강력");
-                          return (
-                            <div key={idx} className="med-item" style={{ margin: 0, padding: "0.95rem 1.05rem", wordBreak: "keep-all" }}>
-                              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "0.45rem", marginBottom: "0.5rem" }}>
-                                <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "0.4rem" }}>
-                                  <strong style={{ fontSize: "0.96rem", color: "#0f172a" }}>💊 {m.drug_name}</strong>
-                                  {gradeBadge && (
-                                    <span
-                                      style={{
-                                        fontSize: "0.72rem",
-                                        fontWeight: 700,
-                                        padding: "0.16rem 0.5rem",
-                                        borderRadius: "999px",
-                                        background: isHighPotency ? "#fee2e2" : "#e0f2fe",
-                                        color: isHighPotency ? "#b91c1c" : "#0369a1",
-                                        border: isHighPotency ? "1px solid #fecaca" : "1px solid #bae6fd",
-                                      }}
-                                    >
-                                      {gradeBadge}
-                                    </span>
-                                  )}
-                                </div>
-
-                                <button
-                                  type="button"
-                                  className="no-print"
-                                  onClick={() => handleQuickAddSchedule(m.drug_name, lines[1]?.value || lines[0]?.value)}
-                                  style={{
-                                    border: "1px solid #bae6fd",
-                                    background: "#f0f9ff",
-                                    color: "#0369a1",
-                                    borderRadius: "6px",
-                                    padding: "0.22rem 0.55rem",
-                                    fontSize: "0.74rem",
-                                    fontWeight: 700,
-                                    cursor: "pointer",
-                                  }}
-                                >
-                                  {schedules.some((s) => s.drug_name === m.drug_name) ? "✓ 알림 등록됨" : "⏰ + 알림 등록"}
-                                </button>
-                              </div>
-
-                              <div style={{ marginBottom: "0.45rem" }}>
-                                <span style={{ fontSize: "0.74rem", color: "#475569", background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "6px", padding: "0.18rem 0.5rem" }}>
-                                  성분: {m.ingredient}
-                                </span>
-                              </div>
-
-                              <ul style={{ margin: 0, paddingLeft: "1.05rem", display: "flex", flexDirection: "column", gap: "0.26rem", fontSize: "0.82rem", color: "#334155", lineHeight: 1.5 }}>
-                                {lines
-                                  .filter((line) => {
-                                    const v = (line.value || "").trim();
-                                    if (!v || v.startsWith("[")) return false;
-                                    if (v === m.drug_name || v === m.ingredient) return false;
-                                    return true;
-                                  })
-                                  .map((line, lIdx) => {
-                                    const cleanLabel = (line.label || "").replace(/^[^\]]*\]\s*/, "");
-                                    const cleanValue = (line.value || "").replace(/^[^\]]*\]\s*/, "");
-                                    return (
-                                      <li key={lIdx}>
-                                        {cleanLabel && <strong style={{ color: "#0f172a" }}>{cleanLabel}: </strong>}
-                                        <span>{cleanValue}</span>
-                                      </li>
-                                    );
-                                  })}
-                              </ul>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    <div className="no-print" style={{ marginTop: "0.9rem", textAlign: "right" }}>
-                      <button
-                        type="button"
-                        className="btn-outline"
-                        style={{ fontSize: "0.8rem", fontWeight: 700, color: "#0d6efd", borderColor: "#bfdbfe", background: "#eff6ff" }}
-                        onClick={() => setReportZone("lifestyle")}
-                      >
-                        다음: 생활 관리 · 진료 질문 보기 →
-                      </button>
-                    </div>
-                  </div>
+                  <MedicationGuideCard
+                    report={report}
+                    symptoms={symptoms}
+                    itchScore={itchScore}
+                    painScore={painScore}
+                    medDurWarnings={medDurWarnings}
+                    safeMedicationGuide={safeMedicationGuide}
+                    filteredRefNotices={filteredRefNotices}
+                    schedules={schedules}
+                    onQuickAddSchedule={handleQuickAddSchedule}
+                    onNextZone={() => setReportZone("lifestyle")}
+                  />
                 </div>
 
                 {/* 구역 3: 생활 관리 수칙 · 의료진 질문 가이드 */}
@@ -2478,15 +2659,16 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
                   <div className="card">
                     <h2 className="card-title" style={{ marginBottom: "0.75rem" }}>일상 피부 관리 및 병원 진료 질문 가이드</h2>
                     <ClinicalGuideCard
-  lifestyleAdvice={report.guide?.lifestyle_guide || report.guide?.lifestyle_advice}
-  doctorQuestions={report.guide?.doctor_questions}
-  ragReferences={report.guide?.retrieved_sources || report.guide?.rag_references}
-  primaryDiseaseName={report.screening?.primary_disease_name || ""}
-  bodyPart={bodyPart}
-  medicationsText={medications}
-  painScore={painScore}
-  onAskAiQuestion={handleAskAiFromGuide}
-/>           
+                      lifestyleAdvice={report.guide?.lifestyle_guide || report.guide?.lifestyle_advice}
+                      doctorQuestions={report.guide?.doctor_questions}
+                      ragReferences={report.guide?.retrieved_sources || report.guide?.rag_references}
+                      primaryDiseaseName={report.screening?.primary_disease_name || ""}
+                      bodyPart={bodyPart}
+                      symptoms={symptoms}
+                      medicationsText={medications}
+                      painScore={painScore}
+                      onAskAiQuestion={handleAskAiFromGuide}
+                    />
                   </div>
                 </div>
 
@@ -2496,54 +2678,39 @@ const allDurWarnings = report?.guide?.dur_warnings || [];
               </>
             )}
           </section>
-
-          {/* 3열 (우측): 의약품 성분 · 장단점 · 부작용 · 오인 처방 방지 사전 */}
-       <div className="no-print mg-drug-ref-col m-sec-drugs">
-         <DrugReferencePanel
-           selectedMedsText={medications}
-           onToggleMed={(drugName) => {
-             handleQuickAddMedicationChip(drugName);
-             triggerToast(`💊 '${drugName}' 문진 약품 목록이 업데이트되었습니다`);
-           }}
-           bodyPart={bodyPart}
-           symptoms={symptoms}
-           painScore={painScore}
-         />
-       </div>
         </main>
       )}
 
-      {/* 화면 우측 하단 접이식 AI 복약·생활 Q&A 상담 플로팅 위젯 */}
       <aside className="no-print floating-chat-dock">
-  <details ref={chatDockRef} style={{ position: "relative" }}>
-    <summary
-      style={{
-        listStyle: "none",
-        display: "inline-flex",
-        alignItems: "center",
-        gap: "0.55rem",
-        background: "linear-gradient(135deg, #0d6efd 0%, #0a4296 100%)",
-        color: "#ffffff",
-        borderRadius: "999px",
-        padding: "0.85rem 1.35rem",
-        fontSize: "0.94rem",
-        fontWeight: 700,
-        cursor: "pointer",
-        boxShadow: "0 8px 24px rgba(13, 110, 253, 0.35)",
-        userSelect: "none",
-      }}
-    >
-      <span>💬 AI 복약 · 피부 상담</span>
-    </summary>
-    <div style={{ marginTop: "0.65rem" }}>
-      <ReportChatBox
-        report={report}
-        bodyPart={bodyPart}
-        externalQuestion={queuedChatQuestion}
-      />
-    </div>
-  </details>
-</aside>
+        <details ref={chatDockRef} style={{ position: "relative" }}>
+          <summary
+            style={{
+              listStyle: "none",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.55rem",
+              background: "linear-gradient(135deg, #0d6efd 0%, #0a4296 100%)",
+              color: "#ffffff",
+              borderRadius: "999px",
+              padding: "0.85rem 1.35rem",
+              fontSize: "0.94rem",
+              fontWeight: 700,
+              cursor: "pointer",
+              boxShadow: "0 8px 24px rgba(13, 110, 253, 0.35)",
+              userSelect: "none",
+            }}
+          >
+            <span>💬 AI 복약 · 피부 상담</span>
+          </summary>
+          <div style={{ marginTop: "0.65rem" }}>
+            <ReportChatBox
+              report={report}
+              bodyPart={bodyPart}
+              externalQuestion={queuedChatQuestion}
+            />
+          </div>
+        </details>
+      </aside>
 
       <AppFooter />
       {toastMsg && <div className="toast-banner">{toastMsg}</div>}

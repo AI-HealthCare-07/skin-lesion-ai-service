@@ -19,6 +19,120 @@ const BODY_PART_CARE_TIPS = {
   INTERTRIGINUOUS: "[접히는 부위 관리] 사타구니·겨드랑이는 습기가 차기 쉬우므로 샤워 후 물기를 완전히 말리고 통풍이 잘되게 관리하세요.",
 };
 
+const KNOWN_SOURCE_META = [
+  {
+    keyword: "FTU",
+    tag: "정량 도포 가이드",
+    detail: "성인 검지 끝마디 한 줄(약 0.5g = 1 FTU)을 기준으로 양손바닥 넓이에 얇게 펴 바르는 국제 표준 도포 단위입니다.",
+    query: "외용 스테로이드 도포량 FTU",
+  },
+  {
+    keyword: "리도멕스",
+    tag: "식약처 의약품 정보",
+    detail: "프레드니솔론발레로아세테이트 0.15% (5등급 중등도 스테로이드) · 급성 습진·피부염에 단기 적용하며 호전 시 감량합니다.",
+    query: "리도멕스크림",
+  },
+  {
+    keyword: "더모베이트",
+    tag: "식약처 의약품 정보",
+    detail: "클로베타솔프로피오네이트 0.05% (1등급 최강 스테로이드) · 얼굴·접히는 부위 도포 및 2주 이상 연속 사용을 제한합니다.",
+    query: "더모베이트연고",
+  },
+  {
+    keyword: "에바스텔",
+    tag: "식약처 의약품 정보",
+    detail: "에바스틴 10mg (2세대 경구 항히스타민제) · 두드러기·소양증 완화에 쓰이며 타 항히스타민제 중복 복용을 주의합니다.",
+    query: "에바스텔정10mg",
+  },
+  {
+    keyword: "프로토픽",
+    tag: "식약처 의약품 정보",
+    detail: "타크로리무스 0.1% (비스테로이드 면역조절제) · 안면부 장기 유지 관리에 유리하나 초기 열감·자외선 차단이 필요합니다.",
+    query: "프로토픽연고",
+  },
+  {
+    keyword: "미보",
+    tag: "식약처 의약품 정보",
+    detail: "베타시토스테롤 0.25% (화상·창상 보호 연고) · 경미한 1도 화상 습윤 보호에 쓰이며 2도 이상 수포는 진료가 우선입니다.",
+    query: "미보연고",
+  },
+  {
+    keyword: "에스로반",
+    tag: "식약처 의약품 정보",
+    detail: "무피로신 2% (국소 항생제) · 모낭염·농가진 등 2차 세균 감염 억제에 쓰이며 내성 방지를 위해 10일 이내 단기 사용합니다.",
+    query: "에스로반연고",
+  },
+  {
+    keyword: "니조랄",
+    tag: "식약처 의약품 정보",
+    detail: "케토코나졸 2% (항진균 외용액) · 두피·안면 지루성 피부염 및 비듬 원인균 억제에 주 2회 간격으로 활용됩니다.",
+    query: "니조랄액",
+  },
+];
+
+const CONTEXT_GUIDE_CARDS = [
+  {
+    key: "BURN_BLISTER",
+    test: (ctx, pScore) => pScore >= 8 || /물집|수포|화상|화끈/.test(ctx),
+    card: {
+      title: "화상 · 물집(수포) 병변 스테로이드 금기 기준",
+      tag: "안전 경고 기준",
+      detail: "열에 의한 화상이나 수포가 잡힌 부위는 초기 냉각과 멸균 거즈 보호가 우선이며, 일반 습진용 스테로이드 연고 도포를 금합니다.",
+      url: "https://terms.naver.com/search.naver?query=%ED%99%94%EC%83%81+%EC%9D%91%EA%B8%89%EC%B2%98%EC%B9%98",
+    },
+  },
+  {
+    key: "OOZING",
+    test: (ctx) => /진물|고름|농가진/.test(ctx),
+    card: {
+      title: "진물 · 습윤 병변(2차 세균 감염 의심) 관리 기준",
+      tag: "감염 주의 기준",
+      detail: "진물이 나는 병변에 습진용 스테로이드 연고를 바르면 세균·바이러스 감염이 번질 수 있으므로 국소 항생제 처방 및 전문의 감별이 우선입니다.",
+      url: "https://terms.naver.com/search.naver?query=%EB%86%8D%EA%B0%80%EC%A7%84",
+    },
+  },
+  {
+    key: "URTICARIA",
+    test: (ctx) => /두드러기|팽진|가려움|소양/.test(ctx),
+    card: {
+      title: "급성 두드러기 · 소양증 항히스타민 복약 기준",
+      tag: "증상 맞춤 가이드",
+      detail: "2세대 항히스타민제는 졸음이 적으나 음주 및 감기약 중복 복용을 피해야 하며, 입술·눈 부종 동반 시 즉시 진료가 필요합니다.",
+      url: "https://terms.naver.com/search.naver?query=%EB%91%90%EB%93%9C%EB%9F%AC%EA%B8%B0",
+    },
+  },
+  {
+    key: "ACNE",
+    test: (ctx) => /여드름|면포|모낭염|피지/.test(ctx),
+    card: {
+      title: "여드름 · 모낭염 외용제 자극 및 금기 안내",
+      tag: "증상 맞춤 가이드",
+      detail: "레티노이드계(아다팔렌)는 임부 금기이며 초기 각질·홍반이 나타날 수 있고, 일반 습진용 스테로이드 연고 오인 도포를 피해야 합니다.",
+      url: "https://terms.naver.com/search.naver?query=%EC%97%AC%EB%93%9C%EB%A6%84+%EC%99%B8%EC%9A%A9%EC%A0%9C",
+    },
+  },
+  {
+    key: "SCALE",
+    test: (ctx) => /각질|인설|건조|건선|지루성|아토피/.test(ctx),
+    card: {
+      title: "각질 · 피부 장벽 보습(3분 골든타임) 관리 기준",
+      tag: "증상 맞춤 가이드",
+      detail: "세안·샤워 후 3분 이내 세라마이드 보습제를 도포하고, 두꺼운 인설을 손으로 떼어내거나 스크럽을 사용하면 염증이 악화됩니다.",
+      url: "https://terms.naver.com/search.naver?query=%EA%B1%B4%EC%84%A0+%ED%94%BC%EB%B6%80+%EA%B4%80%EB%A6%AC",
+    },
+  },
+  {
+    key: "ERYTHEMA",
+    test: (ctx) => /홍반|붉어짐|발적|열감/.test(ctx),
+    card: {
+      title: "홍반(붉어짐) · 급성 피부 발적 관리 및 외용제 선택 기준",
+      tag: "증상 맞춤 가이드",
+      detail: "국소 홍반은 접촉 자극·열감·초기 습진에서 흔하며, 냉찜질과 보습으로 열감을 낮추고 얼굴·접히는 부위는 약한 등급 외용제를 우선 고려합니다.",
+      url: "https://terms.naver.com/search.naver?query=%ED%99%8D%EB%B0%98",
+    },
+  },
+];
+
 const normalizeTextList = (raw) => {
   if (!raw) return [];
   if (Array.isArray(raw)) {
@@ -48,23 +162,46 @@ const normalizeTextList = (raw) => {
   return [];
 };
 
-const normalizeSources = (raw) => {
-  if (!raw || !Array.isArray(raw)) return [];
-  return raw
-    .map((item, idx) => {
-      if (typeof item === "string") {
-        return { title: `임상 참고 문헌 ${idx + 1}`, detail: item, url: "" };
-      }
-      if (item && typeof item === "object") {
-        return {
-          title: item.title || item.source || item.doc_name || `임상 참고 문헌 ${idx + 1}`,
-          detail: item.snippet || item.content || item.summary || item.text || "",
-          url: item.url || item.link || "",
-        };
-      }
-      return null;
-    })
-    .filter((x) => x && (x.title || x.detail));
+const enrichSourceItem = (title, detail, url) => {
+  const matched = KNOWN_SOURCE_META.find((m) => title.includes(m.keyword));
+  const resolvedQuery = matched ? matched.query : title.replace(/\[[^\]]+\]\s*/g, "").trim();
+  return {
+    title,
+    tag: matched ? matched.tag : "임상 · DUR 참고",
+    detail: detail || (matched ? matched.detail : "식약처 e약은요 및 피부과 외용제 안전 투약 기준에 따라 검증된 참고 항목입니다."),
+    url: url || `https://terms.naver.com/search.naver?query=${encodeURIComponent(resolvedQuery)}`,
+  };
+};
+
+const normalizeSources = (raw, combinedContext, pScore) => {
+  const baseList = Array.isArray(raw)
+    ? raw
+        .map((item, idx) => {
+          if (typeof item === "string") {
+            const clean = item.replace(/^[-•*\s]+/, "").trim();
+            return clean ? enrichSourceItem(clean, "", "") : null;
+          }
+          if (item && typeof item === "object") {
+            const title = (item.title || item.source || item.doc_name || `임상 참고 문헌 ${idx + 1}`)
+              .replace(/^[-•*\s]+/, "")
+              .trim();
+            const detail = (item.snippet || item.content || item.summary || item.text || "").trim();
+            const url = (item.url || item.link || "").trim();
+            return enrichSourceItem(title, detail, url);
+          }
+          return null;
+        })
+        .filter(Boolean)
+    : [];
+
+  // 선택된 복합 증상에 해당하는 임상 가이드를 모두 보강 (수포 + 진물 동시 선택 시 2건 모두 포함)
+  CONTEXT_GUIDE_CARDS.forEach(({ test, card }) => {
+    if (test(combinedContext, pScore) && !baseList.some((s) => s.title.includes(card.title.slice(0, 6)))) {
+      baseList.push(card);
+    }
+  });
+
+  return baseList;
 };
 
 export default function ClinicalGuideCard({
@@ -73,6 +210,7 @@ export default function ClinicalGuideCard({
   ragReferences,
   primaryDiseaseName = "",
   bodyPart = "",
+  symptoms = "",
   medicationsText = "",
   painScore = 0,
   onAskAiQuestion,
@@ -81,25 +219,60 @@ export default function ClinicalGuideCard({
 
   const rawAdviceList = normalizeTextList(lifestyleAdvice);
   const rawQuestionList = normalizeTextList(doctorQuestions);
-  const sourceList = normalizeSources(ragReferences);
 
-  // 2x2 그리드 균형을 위한 환부 맞춤 4번째 수칙 자동 보강
+ const combinedContext = `${symptoms} ${primaryDiseaseName}`;
+  const pScore = Number(painScore) || 0;
+  const hasHighPain = pScore >= 8;
+  const hasBlisterOrBurn = /물집|수포|화상|화끈/.test(combinedContext);
+  const hasOozing = /진물|고름|농가진/.test(combinedContext);
+  const hasAcuteSymptom = hasHighPain || hasBlisterOrBurn || hasOozing;
+
+  const clinicalContextKey = (() => {
+    if (hasBlisterOrBurn && hasOozing) return "BLISTER_AND_OOZING";
+    if (hasHighPain || hasBlisterOrBurn) return "BURN_BLISTER";
+    if (hasOozing) return "OOZING";
+    if (/두드러기|팽진|가려움|소양/.test(combinedContext)) return "URTICARIA";
+    if (/여드름|면포|모낭염|피지/.test(combinedContext)) return "ACNE";
+    if (/각질|인설|건조|건선|지루성|아토피/.test(combinedContext)) return "SCALE";
+    if (/홍반|붉어짐|발적|열감/.test(combinedContext)) return "ERYTHEMA";
+    return "GENERAL";
+  })();
+
+  const sourceList = normalizeSources(ragReferences, combinedContext, pScore);
+
+  // 2x2 그리드 균형 및 급성 증상(물집·진물·고통증) 실시간 반영 수칙
   const adviceList = (() => {
-    if (rawAdviceList.length === 0 || rawAdviceList.length >= 4) return rawAdviceList;
+    if (rawAdviceList.length === 0) return [];
+
     const partTip =
       BODY_PART_CARE_TIPS[(bodyPart || "").toUpperCase()] ||
-      "[가려움 진정 수칙] 가려움이나 열감이 올라올 때는 손톱으로 긁지 말고 깨끗한 거즈에 차가운 식염수를 적셔 5~10분간 진정시키세요.";
+      "[환부 보호 수칙] 자극이 가해지지 않도록 헐렁한 순면 의류를 착용하고 환부를 청결하게 유지하세요.";
+
+    if (hasAcuteSymptom) {
+      const firstRule = hasBlisterOrBurn
+        ? "[수포 · 화끈거림 초기 관리] 물집을 억지로 터뜨리지 말고 15~20°C 흐르는 시원한 물이나 식염수 거즈로 5~10분간 열감을 진정시키세요."
+        : hasOozing
+          ? "[진물 · 습윤 환부 청결] 진물이나 노란 딱지를 손으로 떼어내지 말고, 미온수·생리식염수로 가볍게 씻어낸 뒤 멸균 거즈로 보호하세요."
+          : `[극심한 통증 (${pScore}/10점) 우선 대처] 임의의 연고나 민간요법으로 환부를 문지르지 말고, 멸균 거즈로 자극만 차단한 뒤 빠르게 의료기관을 방문하세요.`;
+
+      return [
+        firstRule,
+        "[스테로이드 연고 자가 도포 중단] 급성 통증·수포·진물이 동반된 병변에 일반 습진용 스테로이드 연고를 바르면 감염이나 조직 손상이 악화될 수 있으니 사용을 멈추세요.",
+        "[일반 보습제 · 화장품 주의] 개방된 상처나 극심한 통증 부위에는 향료·기능성 화장품이나 두꺼운 보습제 덧바르기를 피하고 전문의 처방을 우선하세요.",
+        partTip,
+      ];
+    }
+
+    if (rawAdviceList.length >= 4) return rawAdviceList;
     if (rawAdviceList.some((tip) => tip.includes(partTip.slice(0, 8)))) {
       return rawAdviceList;
     }
     return [...rawAdviceList, partTip];
   })();
 
-  // 보유 약물 유무 및 급성 통증 여부에 따른 동적 진료 질문 보정
+  // 보유 약물 및 급성 증상 충돌 여부에 따른 동적 진료 질문 보정
   const questionList = (() => {
     if (rawQuestionList.length === 0) return [];
-    const pScore = Number(painScore) || 0;
-    if (pScore >= 8) return rawQuestionList;
 
     const medList = (medicationsText || "")
       .split(",")
@@ -107,6 +280,16 @@ export default function ClinicalGuideCard({
       .filter(Boolean);
     const partLabel = BODY_PART_LABELS[bodyPart] || "환부";
     const diseaseLabel = (primaryDiseaseName || "현재 피부 소견").replace(/\s*\([^)]*\)\s*$/, "");
+
+    if (hasHighPain) {
+      return [
+        `현재 ${partLabel} 부위에 극심한 통증(${pScore}/10점)이 동반되는데, 단순 습진 외에 대상포진·2차 세균 감염·화상 감별이 필요한 상태인가요?`,
+        medList.length > 0
+          ? `보유 중인 의약품(${medList.join(", ")})은 즉시 중단하고, 통증 조절과 감염 차단을 위해 어떤 처방으로 바꿔야 할까요?`
+          : "통증 조절과 2차 감염 예방을 위해 경구 진통제나 항생제·항바이러스제 등 어떤 처방이 우선인가요?",
+        "급성 통증과 염증이 가라앉은 뒤 피부 장벽 회복을 위한 외용제·보습 관리로 전환하는 시점은 언제가 좋을까요?",
+      ];
+    }
 
     if (medList.length === 0) {
       return [
@@ -116,11 +299,125 @@ export default function ClinicalGuideCard({
       ];
     }
 
+    if (hasBlisterOrBurn || hasOozing) {
+      return [
+        `현재 물집·진물·화끈거림 증상이 동반된 상태인데, 보유 중인 의약품(${medList.join(", ")}) 사용을 중단하고 어떤 처방으로 대체해야 할까요?`,
+        "수포나 진물 부위의 2차 세균 감염을 막기 위해 국소 항생제나 습윤 드레싱이 필요한 단계인가요?",
+        "급성 염증과 진물이 가라앉은 뒤 피부 장벽 회복을 위한 보습·외용제 전환 시점은 언제가 좋을까요?",
+      ];
+    }
+
     return [
       `보유 중인 의약품(${medList.join(", ")})을 '${diseaseLabel}' 소견이 있는 ${partLabel} 부위에 사용해도 적절할까요?`,
       "증상 호전 후 연고 도포 횟수를 줄이고 보습제만 유지하는 시점은 언제가 좋을까요?",
       "처방약 복용·도포 중 졸음이나 따가움 같은 부작용이 나타나면 어떻게 조절해야 할까요?",
     ];
+  })();
+
+  // 증상별 맞춤형 하단 집중 관찰 · 응급 주의 배너 데이터
+  const cautionBannerConfig = (() => {
+    if (clinicalContextKey === "BLISTER_AND_OOZING") {
+      return {
+        tone: "danger",
+        badge: "수포 · 진물 복합 주의",
+        title: "🚨 물집(수포) · 진물 · 화끈거림 병변 응급 및 2차 감염 주의 기준",
+        items: [
+          { icon: "🚫", label: "스테로이드 외용제 즉시 중단", desc: "수포·진물 부위에 습진 연고를 바르면 2차 세균·바이러스 감염 악화" },
+          { icon: "🫧", label: "수포 보호 · 멸균 거즈 유지", desc: "물집을 터뜨리거나 딱지를 떼지 말고 청결한 멸균 거즈로 보호" },
+          { icon: "🌡️", label: "38℃ 이상 고열 · 주변 열감 확산", desc: "봉와직염 등 급성 세균 감염 진행 가능성이 있으므로 즉시 진료" },
+          { icon: "👄", label: "입술·눈 점막 부종 · 극심한 통증", desc: "전신 수포 확산이나 통증 8점 이상 시 즉시 응급실·전문의 방문" },
+        ],
+      };
+    }
+    if (clinicalContextKey === "BURN_BLISTER") {
+      return {
+        tone: "danger",
+        badge: "자가 스테로이드 즉시 중단",
+        title: "🚨 화상 · 물집(수포) · 고위험 병변 응급 내원 기준",
+        items: [
+          { icon: "🌡️", label: "38℃ 이상 고열·오한", desc: "전신 감염 또는 중증 약물 반응 감별 필요" },
+          { icon: "🫧", label: "급속히 번지는 물집·진물", desc: "수포를 터뜨리지 말고 멸균 거즈로 보호" },
+          { icon: "👄", label: "입술·눈 점막 부종·호흡곤란", desc: "즉시 119 또는 가까운 응급실 내원" },
+          { icon: "⚡", label: "극심한 통증 (8점 이상)", desc: "대상포진·2차 세균 감염 우선 진료" },
+        ],
+      };
+    }
+    if (clinicalContextKey === "OOZING") {
+      return {
+        tone: "warn",
+        badge: "2차 세균 감염 의심 관찰",
+        title: "⚠️ 진물 · 습윤 병변 집중 관찰 및 감염 주의 기준",
+        items: [
+          { icon: "🦠", label: "2차 세균 감염 감별 필요", desc: "습진·찰과상 부위에 진물·노란 딱지가 생기면 항생제 처방 고려" },
+          { icon: "🚫", label: "습진용 스테로이드 자가 도포 중단", desc: "감염성 진물 병변에 스테로이드를 바르면 염증이 넓게 번짐" },
+          { icon: "🩹", label: "환부 청결 · 멸균 거즈 보호", desc: "손으로 만지거나 억지로 닦아내지 말고 청결한 상태 유지" },
+          { icon: "🌡️", label: "주변 붉은 기 확산 · 발열 시", desc: "봉와직염 등 전신 감염 진행 가능성이 있으므로 즉시 전문 진료" },
+        ],
+      };
+    }
+    if (clinicalContextKey === "URTICARIA") {
+      return {
+        tone: "warn",
+        badge: "두드러기 · 혈관부종 관찰",
+        title: "⚡ 두드러기 · 심한 가려움 집중 관찰 및 응급 기준",
+        items: [
+          { icon: "👄", label: "입술·눈꺼풀·목 안쪽 부종", desc: "기도 부종·호흡곤란 동반 시 즉시 응급실 내원" },
+          { icon: "❄️", label: "긁음·열감 악화 관리", desc: "손톱 자극 대신 5~10분 냉찜질로 히스타민 진정" },
+          { icon: "💊", label: "항히스타민 중복·음주 주의", desc: "감기약·알레르기약 동시 복용 전 성분 확인" },
+          { icon: "📅", label: "6주 이상 반복 지속 시", desc: "만성 두드러기 감별을 위한 전문의 진료 권장" },
+        ],
+      };
+    }
+    if (clinicalContextKey === "ACNE") {
+      return {
+        tone: "warn",
+        badge: "여드름 · 모낭염 주의",
+        title: "🔬 여드름 · 모낭염 외용제 사용 시 집중 주의 기준",
+        items: [
+          { icon: "🚫", label: "습진용 스테로이드 오인 금지", desc: "여드름·모낭염에 바르면 염증과 붉은 기가 악화됨" },
+          { icon: "🤰", label: "레티노이드계 임부 금기", desc: "아다팔렌 등 비타민A 유도체는 임신·수유 중 사용 금지" },
+          { icon: "🧴", label: "초기 각질·따가움 조절", desc: "과도한 스크럽·알코올 토너 병용을 피하고 보습 병행" },
+          { icon: "🔥", label: "심한 열감·고름 결절 확산 시", desc: "흉터 예방을 위해 피부과 전문의 압출·처방 권장" },
+        ],
+      };
+    }
+    if (clinicalContextKey === "SCALE") {
+      return {
+        tone: "warn",
+        badge: "각질 · 장벽 손상 관찰",
+        title: "💧 각질 · 건조 · 인설 병변 악화 및 감염 전환 주의 기준",
+        items: [
+          { icon: "🛑", label: "각질 억지 제거 · 때밀기 금지", desc: "인설을 뜯어내면 출혈과 염증 반동(쾨브너 현상) 유발" },
+          { icon: "⏱️", label: "세안 후 3분 보습 골든타임", desc: "무향료 보습제 도포 15분 뒤 처방 연고를 얇게 적용" },
+          { icon: "🦠", label: "노란 진물·고름·열감 발생 시", desc: "긁힌 상처의 2차 세균 감염 의심으로 진료 필요" },
+          { icon: "🚨", label: "전신 홍반·고열 동반 시", desc: "홍피성 악화 가능성이 있으므로 즉시 전문 진료 권장" },
+        ],
+      };
+    }
+    if (clinicalContextKey === "ERYTHEMA") {
+      return {
+        tone: "warn",
+        badge: "홍반 · 급성 발적 관찰",
+        title: "🔥 홍반(붉어짐) · 급성 피부 발적 집중 관찰 및 주의 기준",
+        items: [
+          { icon: "🧊", label: "열감 · 붉은 기 진정 우선", desc: "뜨거운 샤워·사우나·음주를 피하고 5~10분 냉찜질로 혈관 확장 완화" },
+          { icon: "😊", label: "얼굴·접히는 부위 고강도 연고 주의", desc: "홍반 가라앉히려고 1~3등급 강한 스테로이드를 임의 도포하지 않기" },
+          { icon: "🫧", label: "붉은 반점이 물집·진물로 번질 때", desc: "단순 홍반에서 수포·통증으로 진행되면 대상포진·감염 감별 진료 필요" },
+          { icon: "🌡️", label: "전신 발진 · 고열 · 부종 동반 시", desc: "약물 발진 또는 급성 알레르기 반응 가능성이 있으므로 즉시 의료기관 방문" },
+        ],
+      };
+    }
+    return {
+      tone: "danger",
+      badge: "공통 응급 안전 기준",
+      title: "🚨 즉시 응급실 · 전문의 내원이 필요한 레드플래그 증상",
+      items: [
+        { icon: "🌡️", label: "38℃ 이상 고열·오한", desc: "전신 감염 또는 중증 약물 반응 의심" },
+        { icon: "🫧", label: "전신 물집·피부 벗겨짐", desc: "자가 연고 중단 후 즉시 의료기관 방문" },
+        { icon: "👄", label: "입술·눈 부종·호흡곤란", desc: "급성 알레르기·혈관부종 응급 처치 필요" },
+        { icon: "⚡", label: "극심한 통증 (8점 이상)", desc: "감염·화상 감별을 위한 우선 진료 권장" },
+      ],
+    };
   })();
 
   const hasPersonalizedGuide =
@@ -187,8 +484,27 @@ export default function ClinicalGuideCard({
     );
   }
 
+  const isDangerTone = cautionBannerConfig.tone === "danger";
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "0.95rem", wordBreak: "keep-all" }}>
+      <style>{`
+        .mg-advice-grid,
+        .mg-source-grid,
+        .mg-caution-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 0.6rem;
+        }
+        @media (max-width: 640px) {
+          .mg-advice-grid,
+          .mg-source-grid,
+          .mg-caution-grid {
+            grid-template-columns: 1fr;
+          }
+        }
+      `}</style>
+
       {/* 1. 맞춤형 일상 피부·생활 관리 수칙 (2x2 균형 배치) */}
       {adviceList.length > 0 && (
         <div
@@ -203,49 +519,84 @@ export default function ClinicalGuideCard({
             <strong style={{ fontSize: "0.94rem", color: "#0f172a" }}>
               🌿 맞춤형 일상 피부 · 생활 관리 수칙
             </strong>
-            <span style={{ fontSize: "0.72rem", fontWeight: 700, color: "#15803d", background: "#dcfce7", border: "1px solid #bbf7d0", borderRadius: "999px", padding: "0.16rem 0.55rem" }}>
-              환부 · 증상 맞춤 가이드
+            <span
+              style={{
+                fontSize: "0.72rem",
+                fontWeight: 700,
+                color: hasAcuteSymptom ? "#b91c1c" : "#15803d",
+                background: hasAcuteSymptom ? "#fee2e2" : "#dcfce7",
+                border: hasAcuteSymptom ? "1px solid #fecaca" : "1px solid #bbf7d0",
+                borderRadius: "999px",
+                padding: "0.16rem 0.55rem",
+              }}
+            >
+              {hasAcuteSymptom ? "급성 수포 · 진물 보호 우선" : "환부 · 증상 맞춤 가이드"}
             </span>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "0.55rem" }}>
-            {adviceList.map((advice, idx) => (
-              <div
-                key={idx}
-                style={{
-                  background: "#ffffff",
-                  border: "1px solid #e2e8f0",
-                  borderRadius: "10px",
-                  padding: "0.72rem 0.85rem",
-                  display: "flex",
-                  alignItems: "flex-start",
-                  gap: "0.55rem",
-                  fontSize: "0.84rem",
-                  color: "#334155",
-                  lineHeight: 1.5,
-                }}
-              >
-                <span
+          <div className="mg-advice-grid">
+            {adviceList.map((advice, idx) => {
+              const tagMatch = advice.match(/^\[([^\]]+)\]\s*(.*)$/);
+              const tagLabel = tagMatch ? tagMatch[1] : "";
+              const bodyText = tagMatch ? tagMatch[2] : advice;
+
+              return (
+                <div
+                  key={idx}
                   style={{
-                    flexShrink: 0,
-                    width: "20px",
-                    height: "20px",
-                    borderRadius: "999px",
-                    background: "#eff6ff",
-                    color: "#0d6efd",
-                    fontSize: "0.73rem",
-                    fontWeight: 800,
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    marginTop: "0.12rem",
+                    background: "#ffffff",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: "10px",
+                    padding: "0.78rem 0.88rem",
+                    display: "flex",
+                    alignItems: "flex-start",
+                    gap: "0.58rem",
+                    fontSize: "0.84rem",
+                    color: "#334155",
+                    lineHeight: 1.5,
                   }}
                 >
-                  {idx + 1}
-                </span>
-                <span>{advice}</span>
-              </div>
-            ))}
+                  <span
+                    style={{
+                      flexShrink: 0,
+                      width: "21px",
+                      height: "21px",
+                      borderRadius: "999px",
+                      background: hasAcuteSymptom ? "#fef2f2" : "#eff6ff",
+                      color: hasAcuteSymptom ? "#dc2626" : "#0d6efd",
+                      fontSize: "0.73rem",
+                      fontWeight: 800,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      marginTop: "0.1rem",
+                    }}
+                  >
+                    {idx + 1}
+                  </span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    {tagLabel && (
+                      <span
+                        style={{
+                          display: "inline-block",
+                          fontSize: "0.69rem",
+                          fontWeight: 700,
+                          color: hasAcuteSymptom ? "#b91c1c" : "#0369a1",
+                          background: hasAcuteSymptom ? "#fef2f2" : "#f0f9ff",
+                          border: hasAcuteSymptom ? "1px solid #fecaca" : "1px solid #bae6fd",
+                          borderRadius: "6px",
+                          padding: "0.1rem 0.45rem",
+                          marginBottom: "0.32rem",
+                        }}
+                      >
+                        {tagLabel}
+                      </span>
+                    )}
+                    <div>{bodyText}</div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
@@ -338,45 +689,85 @@ export default function ClinicalGuideCard({
         </div>
       )}
 
-      {/* 3. 의학적 근거 출처 (화면에서는 깔끔히 접히고 PDF 인쇄 시 자동 펼침) */}
+      {/* 3. 의학적 근거 및 증상·약물 맞춤 출처 (2열 그리드 + 요약·백과 링크) */}
       {sourceList.length > 0 && (
         <details
+          open
           style={{
             background: "#ffffff",
             border: "1px solid #e2e8f0",
-            borderRadius: "10px",
-            padding: "0.75rem 0.95rem",
+            borderRadius: "12px",
+            padding: "0.88rem 1.05rem",
           }}
         >
-          <summary style={{ cursor: "pointer", fontSize: "0.82rem", fontWeight: 700, color: "#334155" }}>
-            📚 의학적 근거 및 식약처·임상 가이드 출처 보기 ({sourceList.length}건)
+          <summary
+            style={{
+              cursor: "pointer",
+              fontSize: "0.86rem",
+              fontWeight: 800,
+              color: "#0f172a",
+              userSelect: "none",
+            }}
+          >
+            📚 의학적 근거 및 증상·식약처 가이드 출처 ({sourceList.length}건)
           </summary>
-          <div style={{ marginTop: "0.65rem", display: "flex", flexDirection: "column", gap: "0.45rem" }}>
+
+          <div className="mg-source-grid" style={{ marginTop: "0.7rem" }}>
             {sourceList.map((src, idx) => (
               <div
                 key={idx}
                 style={{
                   background: "#f8fafc",
                   border: "1px solid #e2e8f0",
-                  borderRadius: "8px",
-                  padding: "0.6rem 0.75rem",
-                  fontSize: "0.79rem",
-                  color: "#475569",
-                  lineHeight: 1.48,
+                  borderRadius: "10px",
+                  padding: "0.72rem 0.85rem",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                  gap: "0.45rem",
                 }}
               >
-                <strong style={{ color: "#0f172a", display: "block", marginBottom: "0.15rem" }}>
-                  • {src.title}
-                </strong>
-                {src.detail && <div>{src.detail}</div>}
+                <div>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.4rem", marginBottom: "0.28rem", flexWrap: "wrap" }}>
+                    <strong style={{ fontSize: "0.83rem", color: "#0f172a" }}>
+                      📄 {src.title}
+                    </strong>
+                    <span
+                      style={{
+                        fontSize: "0.66rem",
+                        fontWeight: 700,
+                        color: "#0369a1",
+                        background: "#e0f2fe",
+                        border: "1px solid #bae6fd",
+                        borderRadius: "999px",
+                        padding: "0.08rem 0.46rem",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {src.tag}
+                    </span>
+                  </div>
+                  {src.detail && (
+                    <div style={{ fontSize: "0.76rem", color: "#475569", lineHeight: 1.46 }}>
+                      {src.detail}
+                    </div>
+                  )}
+                </div>
+
                 {src.url && (
                   <a
                     href={src.url}
                     target="_blank"
                     rel="noreferrer"
-                    style={{ color: "#0d6efd", fontSize: "0.74rem", display: "inline-block", marginTop: "0.2rem" }}
+                    style={{
+                      alignSelf: "flex-start",
+                      fontSize: "0.72rem",
+                      fontWeight: 700,
+                      color: "#0d6efd",
+                      textDecoration: "none",
+                    }}
                   >
-                    원문 참고 링크 열기 ↗
+                    백과 정보 확인 ↗
                   </a>
                 )}
               </div>
@@ -385,19 +776,54 @@ export default function ClinicalGuideCard({
         </details>
       )}
 
-      {/* 4. 레드플래그 응급 주의 안내 */}
+      {/* 4. 증상·위험도 맞춤형 집중 관찰 및 응급 주의 기준 */}
       <div
         style={{
-          background: "#fef2f2",
-          border: "1px solid #fecaca",
-          borderRadius: "10px",
-          padding: "0.75rem 0.95rem",
-          fontSize: "0.8rem",
-          color: "#991b1b",
-          lineHeight: 1.5,
+          background: isDangerTone ? "#fef2f2" : "#fffbeb",
+          border: isDangerTone ? "1px solid #fecaca" : "1px solid #fde68a",
+          borderLeft: isDangerTone ? "4px solid #dc2626" : "4px solid #d97706",
+          borderRadius: "12px",
+          padding: "0.95rem 1.05rem",
         }}
       >
-        <strong>🚨 즉시 응급실 내원이 필요한 레드플래그 증상:</strong> 38℃ 이상 고열, 전신으로 빠르게 번지는 물집·피부 벗겨짐, 입술·눈 점막 부종, 호흡곤란 또는 극심한 통증(8점 이상) 동반 시 자가 연고 도포를 중단하고 즉시 의료기관을 방문하세요.
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.4rem", marginBottom: "0.6rem" }}>
+          <strong style={{ fontSize: "0.88rem", color: isDangerTone ? "#991b1b" : "#92400e" }}>
+            {cautionBannerConfig.title}
+          </strong>
+          <span
+            style={{
+              fontSize: "0.7rem",
+              fontWeight: 700,
+              color: isDangerTone ? "#b91c1c" : "#b45309",
+              background: isDangerTone ? "#fee2e2" : "#fef3c7",
+              padding: "0.15rem 0.52rem",
+              borderRadius: "999px",
+            }}
+          >
+            {cautionBannerConfig.badge}
+          </span>
+        </div>
+
+        <div className="mg-caution-grid">
+          {cautionBannerConfig.items.map((item) => (
+            <div
+              key={item.label}
+              style={{
+                background: "#ffffff",
+                border: isDangerTone ? "1px solid #fecaca" : "1px solid #fde68a",
+                borderRadius: "8px",
+                padding: "0.52rem 0.72rem",
+              }}
+            >
+              <strong style={{ fontSize: "0.79rem", color: isDangerTone ? "#991b1b" : "#78350f", display: "block", marginBottom: "0.12rem" }}>
+                {item.icon} {item.label}
+              </strong>
+              <span style={{ fontSize: "0.75rem", color: "#475569", lineHeight: 1.42 }}>
+                {item.desc}
+              </span>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

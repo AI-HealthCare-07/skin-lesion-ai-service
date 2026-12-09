@@ -16,6 +16,7 @@ export default function HistoryDashboard({
   const [historyOnlyCompleted, setHistoryOnlyCompleted] = useState(true);
   const [historyBodyFilter, setHistoryBodyFilter] = useState("ALL");
   const [historySearch, setHistorySearch] = useState("");
+  const [historySortBy, setHistorySortBy] = useState("newest");
   const [historyVisibleCount, setHistoryVisibleCount] = useState(6);
 
   const completedHistoryList = historyList.filter(isCompletedHistoryItem);
@@ -38,19 +39,31 @@ export default function HistoryDashboard({
 
   const recentTrendItems = [...completedHistoryList].slice(0, 6).reverse();
 
-  const filteredHistoryList = historyList.filter((item) => {
-    if (historyOnlyCompleted && !isCompletedHistoryItem(item)) return false;
-    if (historyBodyFilter !== "ALL" && item.body_part !== historyBodyFilter) return false;
-    if (historySearch.trim()) {
-      const kw = historySearch.trim().toLowerCase();
-      const diseaseText = String(item.primary_disease_name || "").toLowerCase();
-      const symptomText = (item.symptoms || []).join(", ").toLowerCase();
-      if (!diseaseText.includes(kw) && !symptomText.includes(kw)) return false;
-    }
-    return true;
-  });
+  const filteredHistoryList = historyList
+    .filter((item) => {
+      if (historyOnlyCompleted && !isCompletedHistoryItem(item)) return false;
+      if (historyBodyFilter !== "ALL" && item.body_part !== historyBodyFilter) return false;
+      if (historySearch.trim()) {
+        const kw = historySearch.trim().toLowerCase();
+        const diseaseText = String(item.primary_disease_name || "").toLowerCase();
+        const symptomText = (item.symptoms || []).join(", ").toLowerCase();
+        if (!diseaseText.includes(kw) && !symptomText.includes(kw)) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      if (historySortBy === "severity") {
+        const scoreA = Math.max(Number(a.itch_score || 0), Number(a.pain_score || 0));
+        const scoreB = Math.max(Number(b.itch_score || 0), Number(b.pain_score || 0));
+        if (scoreB !== scoreA) return scoreB - scoreA;
+      }
+      const ta = new Date(String(a.created_at || "").replace(" ", "T")).getTime() || 0;
+      const tb = new Date(String(b.created_at || "").replace(" ", "T")).getTime() || 0;
+      return tb - ta;
+    });
 
   const visibleHistoryList = filteredHistoryList.slice(0, historyVisibleCount);
+  const hasActiveFilter = historyBodyFilter !== "ALL" || historySearch.trim() !== "" || historySortBy !== "newest";
 
   const comparedPair = (() => {
     if (compareIds.length !== 2) return null;
@@ -66,9 +79,9 @@ export default function HistoryDashboard({
     return { before: sorted[0], after: sorted[1] };
   })();
 
-    return (
+  return (
     <main style={{ width: "100%", maxWidth: "1280px", margin: "1.25rem auto", padding: "0 0.85rem" }}>
-   <div className="card" style={{ padding: "1.2rem" }}>
+      <div className="card" style={{ padding: "1.25rem" }}>
         <div className="mg-subhero">
           <div>
             <span
@@ -146,36 +159,65 @@ export default function HistoryDashboard({
             }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.7rem" }}>
-              <strong style={{ fontSize: "0.88rem", color: "#0f172a" }}>
-                📈 최근 자각 증상 지수 추이 (가려움 · 통증)
-              </strong>
+              <div>
+                <strong style={{ fontSize: "0.88rem", color: "#0f172a" }}>
+                  📈 최근 자각 증상 지수 추이 (가려움 · 통증)
+                </strong>
+                <span style={{ fontSize: "0.73rem", color: "#64748b", marginLeft: "0.5rem" }}>
+                  카드를 클릭하면 해당 리포트를 바로 엽니다
+                </span>
+              </div>
               <div style={{ display: "flex", gap: "0.75rem", fontSize: "0.75rem", fontWeight: 700 }}>
                 <span style={{ color: "#0d6efd" }}>■ 가려움 (0~10)</span>
                 <span style={{ color: "#e11d48" }}>■ 통증 (0~10)</span>
               </div>
             </div>
             <div style={{ overflowX: "auto", paddingBottom: "0.2rem" }}>
-              <div style={{ display: "grid", gridTemplateColumns: `repeat(${recentTrendItems.length}, minmax(42px, 1fr))`, gap: "0.35rem", alignItems: "end" }}>
+              <div style={{ display: "grid", gridTemplateColumns: `repeat(${recentTrendItems.length}, minmax(72px, 1fr))`, gap: "0.45rem", alignItems: "end" }}>
                 {recentTrendItems.map((item) => {
                   const itch = Number(item.itch_score || 0);
                   const pain = Number(item.pain_score || 0);
                   const shortDate = String(item.created_at || "").slice(5, 16);
+                  const bodyLabel = BODY_PART_LABELS[item.body_part] || item.body_part || "";
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={item.record_id}
+                      onClick={() => onSelectHistoryItem(item)}
+                      title={`${item.primary_disease_name} (${bodyLabel}) 리포트 열기`}
                       style={{
                         background: "#ffffff",
                         border: "1px solid #e2e8f0",
                         borderRadius: "10px",
-                        padding: "0.5rem 0.25rem",
+                        padding: "0.55rem 0.35rem",
                         textAlign: "center",
+                        cursor: "pointer",
+                        transition: "border-color 0.15s ease, transform 0.12s ease",
                       }}
                     >
-                      <div style={{ height: "64px", display: "flex", justifyContent: "center", alignItems: "flex-end", gap: "0.25rem", marginBottom: "0.35rem" }}>
+                      <div
+                        style={{
+                          fontSize: "0.66rem",
+                          fontWeight: 700,
+                          color: "#0369a1",
+                          background: "#f0f9ff",
+                          borderRadius: "999px",
+                          padding: "0.08rem 0.4rem",
+                          marginBottom: "0.35rem",
+                          display: "inline-block",
+                          maxWidth: "100%",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {bodyLabel}
+                      </div>
+                      <div style={{ height: "62px", display: "flex", justifyContent: "center", alignItems: "flex-end", gap: "0.3rem", marginBottom: "0.35rem" }}>
                         <div
                           title={`가려움 ${itch}/10`}
                           style={{
-                            width: "12px",
+                            width: "13px",
                             height: `${Math.max(8, itch * 6)}px`,
                             background: "#0d6efd",
                             borderRadius: "4px 4px 0 0",
@@ -184,20 +226,20 @@ export default function HistoryDashboard({
                         <div
                           title={`통증 ${pain}/10`}
                           style={{
-                            width: "12px",
+                            width: "13px",
                             height: `${Math.max(8, pain * 6)}px`,
                             background: "#e11d48",
                             borderRadius: "4px 4px 0 0",
                           }}
                         />
                       </div>
-                      <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#1e293b" }}>
+                      <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#1e293b" }}>
                         {itch} / {pain}
                       </div>
                       <div style={{ fontSize: "0.64rem", color: "#64748b", marginTop: "0.1rem" }}>
                         {shortDate}
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -332,7 +374,28 @@ export default function HistoryDashboard({
             ))}
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "0.65rem" }}>
+          <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "0.55rem" }}>
+            <select
+              value={historySortBy}
+              onChange={(e) => {
+                setHistorySortBy(e.target.value);
+                setHistoryVisibleCount(6);
+              }}
+              style={{
+                border: "1px solid #cbd5e1",
+                background: "#ffffff",
+                color: "#334155",
+                borderRadius: "8px",
+                padding: "0.32rem 0.55rem",
+                fontSize: "0.78rem",
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              <option value="newest">🕒 최신 기록순</option>
+              <option value="severity">🔥 증상 강도 높은순</option>
+            </select>
+
             <input
               type="text"
               className="form-control"
@@ -342,10 +405,34 @@ export default function HistoryDashboard({
                 setHistorySearch(e.target.value);
                 setHistoryVisibleCount(6);
               }}
-              style={{ flex: "1 1 160px", minWidth: 0, maxWidth: "220px", padding: "0.32rem 0.65rem", fontSize: "0.8rem" }}
+              style={{ flex: "1 1 150px", minWidth: 0, maxWidth: "200px", padding: "0.32rem 0.65rem", fontSize: "0.8rem" }}
             />
 
-            <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontSize: "0.79rem", fontWeight: 700, color: "#334155", cursor: "pointer", whiteSpace: "nowrap" }}>
+            {hasActiveFilter && (
+              <button
+                type="button"
+                onClick={() => {
+                  setHistoryBodyFilter("ALL");
+                  setHistorySearch("");
+                  setHistorySortBy("newest");
+                  setHistoryVisibleCount(6);
+                }}
+                style={{
+                  border: "1px solid #cbd5e1",
+                  background: "#ffffff",
+                  color: "#475569",
+                  borderRadius: "8px",
+                  padding: "0.32rem 0.55rem",
+                  fontSize: "0.75rem",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                초기화
+              </button>
+            )}
+
+            <label style={{ display: "flex", alignItems: "center", gap: "0.38rem", fontSize: "0.79rem", fontWeight: 700, color: "#334155", cursor: "pointer", whiteSpace: "nowrap" }}>
               <input
                 type="checkbox"
                 checked={historyOnlyCompleted}
@@ -371,18 +458,25 @@ export default function HistoryDashboard({
           </div>
         ) : (
           <>
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
               {visibleHistoryList.map((item) => {
                 const completed = isCompletedHistoryItem(item);
                 const isCompared = compareIds.includes(item.record_id);
                 const isSevereScore = Number(item.itch_score || 0) >= 7 || Number(item.pain_score || 0) >= 7;
+                const isUrgentTriage = item.triage_level === "EMERGENCY_ER" || item.triage_level === "HIGH_URGENT";
+                const leftAccent = !completed
+                  ? "#94a3b8"
+                  : isUrgentTriage || isSevereScore
+                  ? "#dc2626"
+                  : "#0d6efd";
 
                 return (
                   <div
                     key={item.record_id}
                     className={`mg-history-card${isCompared ? " selected" : ""}`}
+                    style={{ borderLeft: `4px solid ${leftAccent}` }}
                   >
-                    <div style={{ flex: "1 1 100%", minWidth: 0 }}>
+                    <div style={{ flex: "1 1 360px", minWidth: 0 }}>
                       <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "0.45rem" }}>
                         <strong style={{ fontSize: "0.98rem", color: completed ? "#0f172a" : "#64748b" }}>
                           {completed ? item.primary_disease_name : "⏳ 분석 미완료 기록"}
@@ -391,7 +485,7 @@ export default function HistoryDashboard({
                           {BODY_PART_LABELS[item.body_part] || item.body_part}
                         </span>
                         {item.triage_level && (
-                          <span className={`badge-pill ${item.triage_level === "EMERGENCY_ER" || item.triage_level === "HIGH_URGENT" ? "badge-danger" : "badge-warn"}`}>
+                          <span className={`badge-pill ${isUrgentTriage ? "badge-danger" : "badge-warn"}`}>
                             {TRIAGE_LABELS[item.triage_level] || item.triage_level}
                           </span>
                         )}
@@ -399,15 +493,15 @@ export default function HistoryDashboard({
                           <span className="badge-pill badge-danger">고강도 증상</span>
                         )}
                       </div>
-                      <div style={{ fontSize: "0.81rem", color: "#475569", marginTop: "0.32rem" }}>
+                      <div style={{ fontSize: "0.81rem", color: "#475569", marginTop: "0.3rem" }}>
                         증상: {(item.symptoms || []).join(", ") || "기록 없음"} ·{" "}
                         <strong style={{ color: "#0d6efd" }}>가려움 {item.itch_score}/10</strong> ·{" "}
                         <strong style={{ color: "#e11d48" }}>통증 {item.pain_score}/10</strong>
                       </div>
                     </div>
 
-                    <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "0.45rem" }}>
-                      <span style={{ fontSize: "0.76rem", color: "#64748b", marginRight: "0.25rem" }}>
+                    <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "0.42rem", justifyContent: "flex-end" }}>
+                      <span style={{ fontSize: "0.75rem", color: "#64748b", marginRight: "0.25rem", whiteSpace: "nowrap" }}>
                         {item.created_at}
                       </span>
 
