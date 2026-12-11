@@ -1,6 +1,28 @@
 import React, { useState } from "react";
 import { BODY_PART_LABELS, TRIAGE_LABELS, isCompletedHistoryItem } from "./intakeHelpers";
 
+function parseUtcTimestamp(raw) {
+  if (!raw) return null;
+  const str = String(raw).trim();
+  if (!str) return null;
+  const normalized = str.includes("T") ? str : str.replace(" ", "T");
+  const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(normalized);
+  const date = new Date(hasTimezone ? normalized : `${normalized}Z`);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function formatKstDateTime(raw, short = false) {
+  const date = parseUtcTimestamp(raw);
+  if (!date) return String(raw || "");
+  const kst = new Date(date.getTime() + 9 * 60 * 60 * 1000);
+  const yyyy = kst.getUTCFullYear();
+  const mm = String(kst.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(kst.getUTCDate()).padStart(2, "0");
+  const hh = String(kst.getUTCHours()).padStart(2, "0");
+  const min = String(kst.getUTCMinutes()).padStart(2, "0");
+  return short ? `${mm}-${dd} ${hh}:${min}` : `${yyyy}-${mm}-${dd} ${hh}:${min}`;
+}
+
 export default function HistoryDashboard({
   historyList,
   loadingHistory,
@@ -20,9 +42,19 @@ export default function HistoryDashboard({
   const [historyVisibleCount, setHistoryVisibleCount] = useState(6);
 
   const completedHistoryList = historyList.filter(isCompletedHistoryItem);
-  const availableBodyParts = Array.from(
-    new Set(historyList.map((h) => h.body_part).filter(Boolean))
-  );
+  const availableBodyParts = (() => {
+    const seenLabels = new Set();
+    const keys = [
+      ...Object.keys(BODY_PART_LABELS),
+      ...historyList.map((h) => h.body_part).filter(Boolean),
+    ];
+    return keys.filter((bp) => {
+      const label = BODY_PART_LABELS[bp] || bp;
+      if (seenLabels.has(label)) return false;
+      seenLabels.add(label);
+      return true;
+    });
+  })();
 
   const mostFrequentBodyPart = (() => {
     const targetList = completedHistoryList.length > 0 ? completedHistoryList : historyList;
@@ -42,7 +74,11 @@ export default function HistoryDashboard({
   const filteredHistoryList = historyList
     .filter((item) => {
       if (historyOnlyCompleted && !isCompletedHistoryItem(item)) return false;
-      if (historyBodyFilter !== "ALL" && item.body_part !== historyBodyFilter) return false;
+      if (historyBodyFilter !== "ALL") {
+        const itemLabel = BODY_PART_LABELS[item.body_part] || item.body_part;
+        const filterLabel = BODY_PART_LABELS[historyBodyFilter] || historyBodyFilter;
+        if (itemLabel !== filterLabel) return false;
+      }
       if (historySearch.trim()) {
         const kw = historySearch.trim().toLowerCase();
         const diseaseText = String(item.primary_disease_name || "").toLowerCase();
@@ -57,8 +93,8 @@ export default function HistoryDashboard({
         const scoreB = Math.max(Number(b.itch_score || 0), Number(b.pain_score || 0));
         if (scoreB !== scoreA) return scoreB - scoreA;
       }
-      const ta = new Date(String(a.created_at || "").replace(" ", "T")).getTime() || 0;
-      const tb = new Date(String(b.created_at || "").replace(" ", "T")).getTime() || 0;
+      const ta = parseUtcTimestamp(a.created_at)?.getTime() || 0;
+      const tb = parseUtcTimestamp(b.created_at)?.getTime() || 0;
       return tb - ta;
     });
 
@@ -72,8 +108,8 @@ export default function HistoryDashboard({
       .filter(Boolean);
     if (found.length !== 2) return null;
     const sorted = [...found].sort((a, b) => {
-      const ta = new Date(String(a.created_at || "").replace(" ", "T")).getTime() || 0;
-      const tb = new Date(String(b.created_at || "").replace(" ", "T")).getTime() || 0;
+      const ta = parseUtcTimestamp(a.created_at)?.getTime() || 0;
+      const tb = parseUtcTimestamp(b.created_at)?.getTime() || 0;
       return ta - tb;
     });
     return { before: sorted[0], after: sorted[1] };
@@ -177,7 +213,7 @@ export default function HistoryDashboard({
                 {recentTrendItems.map((item) => {
                   const itch = Number(item.itch_score || 0);
                   const pain = Number(item.pain_score || 0);
-                  const shortDate = String(item.created_at || "").slice(5, 16);
+                  const shortDate = formatKstDateTime(item.created_at, true);
                   const bodyLabel = BODY_PART_LABELS[item.body_part] || item.body_part || "";
                   return (
                     <button
@@ -298,7 +334,7 @@ export default function HistoryDashboard({
                   <div key={item.record_id} className="mg-compare-box">
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.35rem" }}>
                       <span style={{ fontSize: "0.73rem", fontWeight: 800, color: "#0d6efd" }}>{label}</span>
-                      <span style={{ fontSize: "0.74rem", color: "#64748b" }}>{item.created_at}</span>
+                      <span style={{ fontSize: "0.74rem", color: "#64748b" }}>{formatKstDateTime(item.created_at)}</span>
                     </div>
                     <div style={{ fontSize: "1rem", fontWeight: 800, color: "#0f172a", marginBottom: "0.25rem" }}>
                       {item.primary_disease_name} ({BODY_PART_LABELS[item.body_part] || item.body_part})
@@ -502,7 +538,7 @@ export default function HistoryDashboard({
 
                     <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "0.42rem", justifyContent: "flex-end" }}>
                       <span style={{ fontSize: "0.75rem", color: "#64748b", marginRight: "0.25rem", whiteSpace: "nowrap" }}>
-                        {item.created_at}
+                        {formatKstDateTime(item.created_at)}
                       </span>
 
                       {completed && (

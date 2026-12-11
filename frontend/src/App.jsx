@@ -29,6 +29,19 @@ const API_BASE =
     : `https://${window.location.hostname}:8000`;
 
 const resolveImageUrl = (rawUrl) => {
+  const MAX_IMAGE_SIZE_MB = 10;
+const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+const validateImageFile = (file) => {
+  if (!file) return "파일이 선택되지 않았습니다.";
+  if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+    return "JPG, PNG, WebP 형식의 이미지 파일만 업로드할 수 있습니다.";
+  }
+  if (file.size > MAX_IMAGE_SIZE_MB * 1024 * 1024) {
+    return `이미지 용량은 최대 ${MAX_IMAGE_SIZE_MB}MB 이하만 지원합니다.`;
+  }
+  return null;
+};
   if (!rawUrl) return "";
   if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://") || rawUrl.startsWith("blob:")) {
     return rawUrl;
@@ -70,6 +83,7 @@ export default function App() {
   const [selectedConditions, setSelectedConditions] = useState([]);
   const [clinicalNote, setClinicalNote] = useState("");
   const [showExtraIntake, setShowExtraIntake] = useState(false);
+  const [agreedConsent, setAgreedConsent] = useState(false);
 
   const [imageFile, setImageFile] = useState(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState(null);
@@ -121,7 +135,8 @@ export default function App() {
         if (!res.ok) throw new Error(data.detail || "공유 링크 조회 실패");
         setSharedCaregiverView(data);
       })
-      .catch((err) => alert(err.message));
+      .catch((err) => triggerToast("⚠️ " + err.message));
+
   }, []);
 
   const [schedules, setSchedules] = useState([]);
@@ -206,11 +221,19 @@ export default function App() {
   }, [schedules]);
 
   const fetchHistory = async () => {
+    const token = localStorage.getItem("mediguide_token");
+    if (!token) {
+      setHistoryList([]);
+      setCompareIds([]);
+      setLoadingHistory(false);
+      return;
+    }
+
     setLoadingHistory(true);
     try {
-      const token = localStorage.getItem("mediguide_token");
-      const headers = token ? { Authorization: `Bearer ${token}` } : {};
-      const res = await fetch(`${API_BASE}/api/v1/history?limit=30`, { headers });
+      const res = await fetch(`${API_BASE}/api/v1/history?limit=30`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
       if (res.ok) {
         const data = await res.json();
         setHistoryList(data);
@@ -575,7 +598,11 @@ export default function App() {
     }
   };
 
-  const handleResetCase = () => {
+    const handleResetCase = () => {
+    setBodyPart("TRUNK");
+    setOnsetDuration("");
+    setItchScore(0);
+    setPainScore(0);
     setBodyPart("TRUNK");
     setOnsetDuration("");
     setReport(null);
@@ -599,6 +626,12 @@ export default function App() {
   const handleOcrFileChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const fileError = validateImageFile(file);
+    if (fileError) {
+      triggerToast("⚠️ " + fileError);
+      e.target.value = "";
+      return;
+    }
     setOcrLoading(true);
     try {
       const formData = new FormData();
@@ -616,12 +649,12 @@ export default function App() {
           .filter(Boolean);
         const merged = Array.from(new Set([...existing, ...data.detected_medications]));
         setMedications(merged.join(", "));
-        alert(`[OCR 인식 완료] 처방 의약품 ${data.detected_medications.join(", ")} 자동 입력되었습니다.`);
+        triggerToast(`✅ OCR 인식 완료: ${data.detected_medications.join(", ")}`);
       } else {
-        alert("이미지에서 등록된 피부과 처방 약품명을 찾지 못했습니다.");
+        triggerToast("⚠️ 처방전에서 등록된 피부과 약품명을 찾지 못했습니다.");
       }
     } catch (err) {
-      alert("처방전 OCR 처리 오류: " + err.message);
+      triggerToast("❌ 처방전 OCR 처리 오류: " + err.message);
     } finally {
       setOcrLoading(false);
       e.target.value = "";
@@ -713,17 +746,32 @@ export default function App() {
       autoSubmitLesionRef.current = false;
       return;
     }
+    const fileError = validateImageFile(file);
+    if (fileError) {
+      triggerToast("⚠️ " + fileError);
+      autoSubmitLesionRef.current = false;
+      e.target.value = "";
+      return;
+    }
     setImageFile(file);
     setImagePreviewUrl(URL.createObjectURL(file));
 
     if (autoSubmitLesionRef.current) {
       autoSubmitLesionRef.current = false;
+      if (!agreedConsent) {
+        triggerToast("⚠️ 사진이 첨부되었습니다. 아래 민감정보·면책 동의 후 분석을 시작해 주세요.");
+        return;
+      }
       runAnalysisSubmission(file);
     }
   };
 
   const handleSubmitAnalysis = async (e) => {
     e.preventDefault();
+    if (!agreedConsent) {
+      triggerToast("⚠️ 민감 건강정보 처리 및 의료 면책 안내에 동의해 주세요.");
+      return;
+    }
     await runAnalysisSubmission();
   };
 
@@ -1135,6 +1183,20 @@ export default function App() {
           }
         }
         @media print {
+          @page {
+            size: A4 portrait;
+            margin: 12mm;
+          }
+            /* 2페이지 끝 제목만 남는 현상 방지 (출처 블록 통째로 3페이지 이동) */
+          .mg-report-zone-panel details {
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
+          }
+          /* 1페이지 끝 연고 가이드 걸침 방지 (2페이지 첫머리부터 시작) */
+          .mg-print-break {
+            break-before: page !important;
+            page-break-before: always !important;
+          }
           body, .app-shell {
             background: #ffffff !important;
             -webkit-print-color-adjust: exact !important;
@@ -1148,7 +1210,7 @@ export default function App() {
           }
           .mg-print-sheet-header {
             display: block !important;
-            margin-bottom: 1rem !important;
+            margin-bottom: 0.85rem !important;
             padding: 0.95rem 1.1rem !important;
             border: 1.5px solid #0f172a !important;
             border-radius: 12px !important;
@@ -1158,12 +1220,22 @@ export default function App() {
           }
           .mg-report-zone-panel {
             display: block !important;
-            margin-bottom: 0.95rem !important;
+            margin-bottom: 0.85rem !important;
           }
-          .card, .med-item, .alert-box, .ftu-box {
+          .mg-report-zone-panel > .card {
             box-shadow: none !important;
-            break-inside: avoid;
-            page-break-inside: avoid;
+            break-inside: auto !important;
+            page-break-inside: auto !important;
+          }
+          .med-item, .alert-box, .ftu-box,
+          .mg-report-zone-panel details > div > div,
+          .mg-report-zone-panel section {
+            box-shadow: none !important;
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
+          }
+          .mg-report-zone-panel a[target="_blank"] {
+            display: none !important;
           }
         }
       `}</style>
@@ -1526,18 +1598,53 @@ export default function App() {
           />
         </main>
       ) : activeTab === "history" ? (
-        <HistoryDashboard
-          historyList={historyList}
-          loadingHistory={loadingHistory}
-          onFetchHistory={fetchHistory}
-          onStartNewAnalysis={() => setActiveTab("analyze")}
-          onSelectHistoryItem={handleSelectHistoryItem}
-          onDeleteHistoryItem={handleDeleteHistoryItem}
-          onReanalyzeFromHistory={handleReanalyzeFromHistory}
-          compareIds={compareIds}
-          onToggleCompare={handleToggleCompare}
-          onClearCompare={() => setCompareIds([])}
-        />
+        !currentUser ? (
+          <main style={{ maxWidth: "720px", margin: "2.2rem auto", padding: "0 1.25rem" }}>
+            <div className="card" style={{ padding: "2rem 1.5rem", textAlign: "center", wordBreak: "keep-all" }}>
+              <div style={{ fontSize: "2rem", marginBottom: "0.6rem" }}>🔒</div>
+              <h2 className="card-title" style={{ margin: "0 0 0.5rem 0", fontSize: "1.18rem" }}>
+                로그인 후 내 진단 히스토리를 확인하세요
+              </h2>
+              <p style={{ margin: "0 0 1.25rem 0", fontSize: "0.88rem", color: "#475569", lineHeight: 1.6 }}>
+                피부 병변 분석 기록과 복약 이력은 민감한 개인 건강 정보입니다.
+                <br />
+                로그인하시면 본인 계정에 저장된 진단 리포트만 안전하게 열람·비교할 수 있습니다.
+              </p>
+              <div style={{ display: "flex", justifyContent: "center", gap: "0.6rem", flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  className="mg-web-auth-btn"
+                  onClick={() => {
+                    setAuthMode("login");
+                    setShowAuthModal(true);
+                  }}
+                >
+                  🔑 로그인 / 회원가입
+                </button>
+                <button
+                  type="button"
+                  className="btn-outline"
+                  onClick={() => setActiveTab("analyze")}
+                >
+                  🔍 비로그인 AI 체험하기
+                </button>
+              </div>
+            </div>
+          </main>
+        ) : (
+          <HistoryDashboard
+            historyList={historyList}
+            loadingHistory={loadingHistory}
+            onFetchHistory={fetchHistory}
+            onStartNewAnalysis={() => setActiveTab("analyze")}
+            onSelectHistoryItem={handleSelectHistoryItem}
+            onDeleteHistoryItem={handleDeleteHistoryItem}
+            onReanalyzeFromHistory={handleReanalyzeFromHistory}
+            compareIds={compareIds}
+            onToggleCompare={handleToggleCompare}
+            onClearCompare={() => setCompareIds([])}
+          />
+        )
       ) : (
         <main className="main-grid">
           <div className="no-print">
@@ -2107,7 +2214,8 @@ export default function App() {
                       <>
                         <div style={{ fontSize: "1.2rem", marginBottom: "0.2rem" }}>📷</div>
                         <div style={{ fontWeight: 700, color: "#0d6efd", fontSize: "0.84rem" }}>
-                          클릭하여 피부 병변 사진 선택 (JPG, PNG)
+                          {/* ① 안내 문구 교체 */}
+                          클릭하여 피부 병변 사진 선택 (JPG, PNG, WebP · 최대 10MB)
                         </div>
                         <div style={{ fontSize: "0.74rem", color: "#64748b", marginTop: "0.15rem" }}>
                           미첨부 시 입력된 증상·문진 데이터 기반으로 분석됩니다
@@ -2117,7 +2225,8 @@ export default function App() {
                     <input
                       ref={lesionInputRef}
                       type="file"
-                      accept="image/*"
+                      /* ② accept 속성 교체 */
+                      accept="image/jpeg,image/png,image/webp"
                       style={{ display: "none" }}
                       onChange={handleImageChange}
                     />
@@ -2152,6 +2261,35 @@ export default function App() {
                     ✨ {sampleNotice}
                   </div>
                 )}
+
+                <label
+                  style={{
+                    display: "flex",
+                    alignItems: "flex-start",
+                    gap: "0.45rem",
+                    marginBottom: "0.65rem",
+                    padding: "0.52rem 0.65rem",
+                    background: agreedConsent ? "#f0fdf4" : "#f8fafc",
+                    border: agreedConsent ? "1px solid #bbf7d0" : "1px solid #cbd5e1",
+                    borderRadius: "8px",
+                    fontSize: "0.74rem",
+                    color: "#334155",
+                    lineHeight: 1.4,
+                    cursor: "pointer",
+                    wordBreak: "keep-all",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={agreedConsent}
+                    onChange={(e) => setAgreedConsent(e.target.checked)}
+                    style={{ marginTop: "0.18rem", flexShrink: 0 }}
+                  />
+                  <span>
+                    <strong style={{ color: agreedConsent ? "#15803d" : "#0d6efd" }}>[필수]</strong>{" "}
+                    입력한 증상·병변 사진의 AI 분석 활용 및 본 결과가 참고용(의학적 진단 대체 불가)임에 동의합니다.
+                  </span>
+                </label>
 
                 <button type="submit" className="btn-primary" disabled={isSubmitting}>
                   {isSubmitting ? "⏳ AI 정밀 스크리닝 분석 중..." : "🔍 AI 스크리닝 및 복약 가이드 분석 시작"}
@@ -2310,7 +2448,7 @@ export default function App() {
                       <div
                         style={{
                           flexShrink: 0,
-                          width: "126px",
+                          width: "138px",
                           background: "#ffffff",
                           border: "1px solid #cbd5e1",
                           borderRadius: "10px",
@@ -2332,7 +2470,7 @@ export default function App() {
                         <div style={{ fontSize: "0.7rem", fontWeight: 800, color: "#0f172a", marginTop: "0.3rem" }}>
                           📱 의료진 열람 QR
                         </div>
-                        <div style={{ fontSize: "0.62rem", color: "#64748b", lineHeight: 1.3, marginTop: "0.1rem" }}>
+                        <div style={{ fontSize: "0.62rem", color: "#64748b", lineHeight: 1.35, marginTop: "0.1rem", wordBreak: "keep-all" }}>
                           스캔 시 컬러 히트맵 확인 (24h)
                         </div>
                       </div>

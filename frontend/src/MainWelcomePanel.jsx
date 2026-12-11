@@ -61,7 +61,7 @@ const SKIN_HEALTH_TOPICS = [
     summary:
       "열에 의한 경미한 화상이나 물집·진물이 동반된 상처는 초기 냉각과 세균 감염 차단이 최우선이며, 일반 습진용 스테로이드 연고를 바르면 오히려 감염이 악화될 수 있습니다.",
     actionTip: "화상 직후에는 흐르는 시원한 물(15~20°C)로 10~15분간 열감을 식힌 뒤 멸균 거즈로 보호하세요.",
-    cautionTip: "물집(수포)을 억지로 터뜨뜨리거나 얼음을 직접 대지 말고, 2도 이상 화상은 즉시 병원을 방문하세요.",
+    cautionTip: "물집(수포)을 억지로 터뜨리거나 얼음을 직접 대지 말고, 2도 이상 화상은 즉시 병원을 방문하세요.",
     ctaLabel: "🚨 응급 위험 징후 문진 바로 체험하기 →",
     ctaType: "emergency",
   },
@@ -111,7 +111,7 @@ const SAMPLE_CASES = [
     badge: "스테로이드 중복 · 강도 비교",
     badgeColor: "#1d4ed8",
     badgeBg: "#dbeafe",
-    title: "팔 습진 + 1등급·5등급 스테로이드 중복 보유",
+    title: "팔 습진 + 1·5등급 스테로이드 중복",
     desc: "강도가 다른 외용 스테로이드 2종 동시 입력 시 동일 성분군 중복 경고와 1~7등급 강도 차이를 비교합니다.",
     data: {
       bodyPart: "ARM",
@@ -147,7 +147,7 @@ const WORKFLOW_STEPS = [
     color: "#b45309",
     bg: "#fef3c7",
     title: "연고 적정량 · 진료 준비",
-    sub: "부위별 권장량·음성 알림·가족 공유",
+    sub: "부위별 권장량·복약 알림·가족 공유",
   },
 ];
 
@@ -425,16 +425,17 @@ export default function MainWelcomePanel({
       `}</style>
 
       {/* 최상단 응급 · 전문 진료 안내 배너 */}
-      <div
-        className="card m-sec-safety"
-        style={{
-          padding: "1.05rem 1.3rem",
-          background: "linear-gradient(135deg, #fff5f5 0%, #ffffff 100%)",
-          border: "1px solid #fecaca",
-          borderLeft: "4px solid #dc2626",
-          wordBreak: "keep-all",
-        }}
-      >
+      {guideTab !== "clinical" && (
+        <div
+          className="card m-sec-safety"
+          style={{
+            padding: "1.05rem 1.3rem",
+            background: "linear-gradient(135deg, #fff5f5 0%, #ffffff 100%)",
+            border: "1px solid #fecaca",
+            borderLeft: "4px solid #dc2626",
+            wordBreak: "keep-all",
+          }}
+        >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.4rem" }}>
           <strong style={{ fontSize: "0.89rem", color: "#991b1b" }}>
             🚨 응급 증상 발생 시 즉시 전문 진료를 받으세요
@@ -470,6 +471,7 @@ export default function MainWelcomePanel({
           </div>
         </div>
       </div>
+      )}
 
       <div className="card m-sec-guide" style={{ padding: "1.35rem", wordBreak: "keep-all" }}>
         {/* 상단 통합 상태 · 탭 전환 바 */}
