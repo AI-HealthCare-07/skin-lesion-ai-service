@@ -65,13 +65,14 @@
 | `mobile-drug-cabinet.png` | 모바일 성분 사전 | 27종 외용제·항히스타민 분류 필터, 안면부 주의/가능 뱃지, `+ 담기` 연동 카드 |
 | `mobile-safety-faq.png` | 모바일 안전·FAQ | 119/129 응급 안내, 3대 안전 원칙(식약처·DUR·개인정보·PDF), FAQ 아코디언 |
 
-| 데스크톱 메인 | 모바일 문진·헤더 |
-| :---: | :---: |
-| ![데스크톱 메인](./docs/screenshots/desktop-home.png) | ![모바일 문진·헤더](./docs/screenshots/mobile-header-intake.png) |
+| 데스크톱 메인 |
+| :---: |
+| ![데스크톱 메인](./docs/screenshots/desktop-home.png) |
 
-| 모바일 히어로 | 모바일 빠른 체험 | 모바일 성분 사전 | 모바일 안전·FAQ |
-| :---: | :---: | :---: | :---: |
-| ![모바일 히어로](./docs/screenshots/mobile-hero-overview.png) | ![모바일 빠른 체험](./docs/screenshots/mobile-quick-demo.png) | ![모바일 성분 사전](./docs/screenshots/mobile-drug-cabinet.png) | ![모바일 안전·FAQ](./docs/screenshots/mobile-safety-faq.png) |
+| 모바일 문진·헤더 | 모바일 히어로 | 모바일 빠른 체험 | 모바일 성분 사전 | 모바일 안전·FAQ |
+| :---: | :---: | :---: | :---: | :---: |
+| ![모바일 문진·헤더](./docs/screenshots/mobile-header-intake.jpg) | ![모바일 히어로](./docs/screenshots/mobile-hero-overview.jpg) | ![모바일 빠른 체험](./docs/screenshots/mobile-quick-demo.jpg) | ![모바일 성분 사전](./docs/screenshots/mobile-drug-cabinet.jpg) | ![모바일 안전·FAQ](./docs/screenshots/mobile-safety-faq.jpg) |
+
 
 ## 🧱 기술 구조
 
