@@ -1,5 +1,37 @@
 import React, { useState } from "react";
 
+const SCHEDULER_DRUG_OPTIONS = [
+  "리도멕스크림0.15%",
+  "프로토픽연고0.1%",
+  "엘리델크림1%",
+  "더모베이트연고0.05%",
+  "다이보베트연고",
+  "에로콤크림0.1%",
+  "데소웬로션0.05%",
+  "락티케어로션1%",
+  "비판텐연고",
+  "에스로반연고",
+  "후시딘연고",
+  "미보연고",
+  "지르텍정10mg",
+  "에바스텔정10mg",
+  "알레그라정180mg",
+];
+
+const SCHEDULER_TIME_OPTIONS = [
+  { value: "07:00", label: "07:00 · 기상" },
+  { value: "08:00", label: "08:00 · 아침" },
+  { value: "09:00", label: "09:00 · 오전" },
+  { value: "12:00", label: "12:00 · 점심 전" },
+  { value: "13:00", label: "13:00 · 점심 후" },
+  { value: "18:00", label: "18:00 · 저녁 전" },
+  { value: "19:00", label: "19:00 · 저녁 후" },
+  { value: "20:00", label: "20:00 · 세안 후" },
+  { value: "21:00", label: "21:00 · 취침 준비" },
+  { value: "22:00", label: "22:00 · 취침 전" },
+  { value: "23:00", label: "23:00 · 야간" },
+];
+
 export default function MedicationSchedulerCard({
   schedules,
   activeScheduleCount,
@@ -23,7 +55,7 @@ export default function MedicationSchedulerCard({
     });
   };
 
-    return (
+  return (
     <section className="card m-sec-form" style={{ wordBreak: "keep-all" }}>
       <style>{`
         .mg-sched-header {
@@ -55,6 +87,17 @@ export default function MedicationSchedulerCard({
           border-radius: 12px;
           padding: 0.75rem;
           margin-bottom: 0.85rem;
+        }
+        .mg-sched-form-box .form-control {
+          font-size: 0.78rem;
+          padding: 0.44rem 0.56rem;
+          line-height: 1.3;
+          height: 36px;
+          box-sizing: border-box;
+        }
+        .mg-sched-form-box input.form-control {
+          height: auto;
+          padding: 0.48rem 0.65rem;
         }
         .mg-sched-test-btn {
           border: 1px solid #99f6e4;
@@ -180,31 +223,102 @@ export default function MedicationSchedulerCard({
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="mg-sched-form-box" style={{ display: "flex", flexDirection: "column", gap: "0.45rem" }}>
-            <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: "0.45rem" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.32rem", marginBottom: "0.55rem" }}>
+            {[
+              {
+                label: "🌅 아침 보습·도포 (08:00)",
+                drug: "리도멕스크림0.15%",
+                time: "08:00",
+                note: "세안 후 3분 내 보습 → 15분 뒤 얇게 도포",
+              },
+              {
+                label: "🌙 취침 전 도포 (21:00)",
+                drug: "프로토픽연고0.1%",
+                time: "21:00",
+                note: "취침 전 환부에만 얇게 도포 (자외선 주의)",
+              },
+              {
+                label: "💊 항히스타민 복용 (22:00)",
+                drug: "지르텍정10mg",
+                time: "22:00",
+                note: "야간 가려움 완화 · 1일 1회 1정 물과 복용",
+              },
+            ].map((preset) => (
+              <button
+                key={preset.label}
+                type="button"
+                onClick={() => {
+                  setNewAlarmDrug(preset.drug);
+                  setNewAlarmTime(preset.time);
+                  setNewAlarmNote(preset.note);
+                }}
+                style={{
+                  border: "1px solid #99f6e4",
+                  background: "#f0fdfa",
+                  color: "#0f766e",
+                  borderRadius: "999px",
+                  padding: "0.22rem 0.56rem",
+                  fontSize: "0.7rem",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+
+          <form onSubmit={handleSubmit} className="mg-sched-form-box" style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1.02fr 1.18fr", gap: "0.42rem" }}>
+              <div style={{ minWidth: 0 }}>
+                <label style={{ display: "block", fontSize: "0.7rem", fontWeight: 700, color: "#475569", marginBottom: "0.22rem" }}>
+                  약품명 선택
+                </label>
+                <select
+                  className="form-control"
+                  value={newAlarmDrug}
+                  onChange={(e) => setNewAlarmDrug(e.target.value)}
+                  required
+                >
+                  {SCHEDULER_DRUG_OPTIONS.map((drug) => (
+                    <option key={drug} value={drug}>
+                      {drug}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <label style={{ display: "block", fontSize: "0.7rem", fontWeight: 700, color: "#475569", marginBottom: "0.22rem" }}>
+                  알림 시간 선택
+                </label>
+                <select
+                  className="form-control"
+                  value={newAlarmTime}
+                  onChange={(e) => setNewAlarmTime(e.target.value)}
+                  required
+                >
+                  {SCHEDULER_TIME_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label style={{ display: "block", fontSize: "0.7rem", fontWeight: 700, color: "#475569", marginBottom: "0.22rem" }}>
+                복약 · 도포 메모
+              </label>
               <input
                 className="form-control"
                 type="text"
-                placeholder="약품명"
-                value={newAlarmDrug}
-                onChange={(e) => setNewAlarmDrug(e.target.value)}
-                required
-              />
-              <input
-                className="form-control"
-                type="time"
-                value={newAlarmTime}
-                onChange={(e) => setNewAlarmTime(e.target.value)}
-                required
+                placeholder="예: 보습제 15분 후 환부에 얇게 도포"
+                value={newAlarmNote}
+                onChange={(e) => setNewAlarmNote(e.target.value)}
               />
             </div>
-            <input
-              className="form-control"
-              type="text"
-              placeholder="복약·도포 메모"
-              value={newAlarmNote}
-              onChange={(e) => setNewAlarmNote(e.target.value)}
-            />
+
             <button type="submit" className="mg-sched-submit-btn">
               + 새 복약 알림 등록
             </button>
@@ -222,7 +336,7 @@ export default function MedicationSchedulerCard({
                 borderRadius: "10px",
               }}
             >
-              등록된 복약 알림이 없습니다. 위에서 시간과 약품명을 입력해 추가해 보세요.
+              등록된 복약 알림이 없습니다. 위에서 시간과 약품명을 선택해 추가해 보세요.
             </div>
           ) : (
             <div>

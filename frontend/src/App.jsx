@@ -1335,36 +1335,65 @@ export default function App() {
         }
       `}</style>
 
-      {activeAlertBanner && (
+            {activeAlertBanner && (
         <div
           className="no-print"
+          role="alert"
           style={{
-            background: "#0d6efd",
-            color: "#fff",
-            padding: "0.75rem 1.25rem",
+            position: "fixed",
+            top: "76px",
+            right: "20px",
+            zIndex: 9999,
+            width: "min(420px, calc(100vw - 32px))",
+            background: "linear-gradient(135deg, #0b1f3a 0%, #0a3c6b 55%, #0d6b68 100%)",
+            color: "#ffffff",
+            padding: "0.95rem 1.05rem",
+            borderRadius: "14px",
+            border: "1px solid rgba(94, 234, 212, 0.45)",
+            boxShadow: "0 14px 34px rgba(11, 31, 58, 0.32)",
             display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            fontWeight: 600,
+            flexDirection: "column",
+            gap: "0.55rem",
+            wordBreak: "keep-all",
           }}
         >
-          <span>{activeAlertBanner}</span>
-          <button
-            type="button"
-            onClick={() => setActiveAlertBanner(null)}
-            style={{
-              background: "rgba(255,255,255,0.2)",
-              border: "none",
-              color: "#fff",
-              borderRadius: "8px",
-              padding: "0.3rem 0.7rem",
-              cursor: "pointer",
-            }}
-          >
-            확인 · 닫기
-          </button>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
+            <span
+              style={{
+                fontSize: "0.72rem",
+                fontWeight: 800,
+                color: "#5eead4",
+                background: "rgba(94, 234, 212, 0.16)",
+                border: "1px solid rgba(94, 234, 212, 0.35)",
+                padding: "0.14rem 0.55rem",
+                borderRadius: "999px",
+              }}
+            >
+              ⏰ MediGuide 복약 · 도포 알림
+            </span>
+            <button
+              type="button"
+              onClick={() => setActiveAlertBanner(null)}
+              style={{
+                background: "rgba(255, 255, 255, 0.16)",
+                border: "1px solid rgba(255, 255, 255, 0.28)",
+                color: "#ffffff",
+                borderRadius: "8px",
+                padding: "0.24rem 0.62rem",
+                fontSize: "0.74rem",
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              확인 · 닫기
+            </button>
+          </div>
+          <div style={{ fontSize: "0.86rem", fontWeight: 600, lineHeight: 1.5, color: "#f8fafc" }}>
+            {activeAlertBanner}
+          </div>
         </div>
       )}
+
 
       <header className="top-nav mg-web-header no-print">
         {activeTab === "analyze" && !sharedCaregiverView && (
