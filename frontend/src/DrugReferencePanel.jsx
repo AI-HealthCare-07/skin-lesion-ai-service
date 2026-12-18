@@ -467,15 +467,18 @@ export default function DrugReferencePanel({
     });
   }, [searchTerm, selectedCat, onlyFaceSafe, selectedMedList]);
 
-  const getContextWarning = (drug) => {
+    const getContextWarning = (drug) => {
     if (hasAcuteRisk && drug.potency > 0) {
       return `🚨 현재 급성 통증·수포·진물 조건에서 스테로이드(${drug.potency}등급) 오인 도포 시 감염 악화 위험`;
     }
     if (isSensitivePart && !drug.safeForFace) {
-      return `⚠️ 현재 선택된 민감 부위(얼굴·목·접히는 부위)에는 고강도 스테로이드(${drug.potency}등급) 위축 주의`;
+      return drug.potency > 0
+        ? `⚠️ 현재 선택된 민감 부위(얼굴·목·접히는 부위)에는 고강도 스테로이드(${drug.potency}등급) 위축 주의`
+        : `⚠️ 현재 선택된 민감 부위(얼굴·목·접히는 부위)에는 자극·오남용 우려로 도포 주의`;
     }
     return null;
   };
+
 
   const getDrugTheme = (drug) => {
     if (drug.potency === 1 || drug.potency === 2 || drug.potency === 3 || drug.potency === 4) {
@@ -528,61 +531,176 @@ export default function DrugReferencePanel({
     return `https://search.naver.com/search.naver?where=image&query=${q}`;
   };
 
-  return (
-    <aside
-      style={{
-        background: "#ffffff",
-        border: "1px solid #e2e8f0",
-        borderRadius: "16px",
-        padding: "1.25rem",
-        boxShadow: "0 4px 16px rgba(15, 23, 42, 0.04)",
-        display: "flex",
-        flexDirection: "column",
-        gap: "0.85rem",
-      }}
-    >
-      {/* 헤더 */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "0.6rem" }}>
-        <div>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", flexWrap: "wrap", marginBottom: "0.28rem" }}>
-            <span style={{ fontSize: "1.02rem", fontWeight: 800, color: "#0f172a" }}>
+    return (
+    <aside className="mg-drug-shell">
+      <style>{`
+        .mg-drug-shell {
+          background: rgba(255, 255, 255, 0.96);
+          border: 1px solid rgba(226, 232, 240, 0.95);
+          border-radius: 18px;
+          padding: 1.25rem;
+          box-shadow: 0 6px 24px rgba(15, 23, 42, 0.045);
+          display: flex;
+          flex-direction: column;
+          gap: 0.9rem;
+        }
+        .mg-drug-hero {
+          position: relative;
+          overflow: hidden;
+          background: linear-gradient(135deg, #0b1f3a 0%, #0a3c6b 55%, #0d6b68 100%);
+          border-radius: 14px;
+          padding: 1.1rem 1.25rem;
+          color: #ffffff;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 0.75rem;
+          box-shadow: 0 8px 22px rgba(11, 31, 58, 0.14);
+        }
+        .mg-drug-hero::before {
+          content: "";
+          position: absolute;
+          top: -50%;
+          right: -8%;
+          width: 220px;
+          height: 220px;
+          background: radial-gradient(circle, rgba(94, 234, 212, 0.22) 0%, transparent 70%);
+          pointer-events: none;
+        }
+        .mg-drug-expand-btn {
+          position: relative;
+          z-index: 1;
+          border: 1px solid rgba(255, 255, 255, 0.28);
+          background: rgba(255, 255, 255, 0.14);
+          color: #ffffff;
+          border-radius: 9px;
+          padding: 0.4rem 0.78rem;
+          font-size: 0.75rem;
+          font-weight: 700;
+          cursor: pointer;
+          white-space: nowrap;
+          backdrop-filter: blur(6px);
+          transition: background-color 0.15s ease, transform 0.14s ease;
+        }
+        .mg-drug-expand-btn:hover {
+          background: rgba(255, 255, 255, 0.24);
+          transform: translateY(-1px);
+        }
+        .mg-drug-search-input {
+          width: 100%;
+          box-sizing: border-box;
+          padding: 0.58rem 2.1rem 0.58rem 2.15rem;
+          border-radius: 11px;
+          border: 1px solid #cbd5e1;
+          background: #f8fafc;
+          font-size: 0.82rem;
+          color: #0f172a;
+          outline: none;
+          transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+        }
+        .mg-drug-search-input:hover {
+          border-color: #94a3b8;
+        }
+        .mg-drug-search-input:focus {
+          background: #ffffff;
+          border-color: #0d6efd;
+          box-shadow: 0 0 0 3.5px rgba(13, 110, 253, 0.14);
+        }
+        .mg-drug-cat-btn {
+          border: 1px solid #e2e8f0;
+          background: #f8fafc;
+          color: #475569;
+          border-radius: 999px;
+          padding: 0.3rem 0.72rem;
+          font-size: 0.73rem;
+          font-weight: 700;
+          cursor: pointer;
+          transition: all 0.15s ease;
+        }
+        .mg-drug-cat-btn:hover {
+          border-color: #93c5fd;
+          color: #0d6efd;
+          background: #eff6ff;
+        }
+        .mg-drug-cat-btn.active {
+          border-color: transparent;
+          background: linear-gradient(135deg, #0d6efd 0%, #0f766e 100%);
+          color: #ffffff;
+          box-shadow: 0 3px 10px rgba(13, 110, 253, 0.22);
+        }
+        .mg-drug-card {
+          border-radius: 13px;
+          padding: 0.84rem 0.94rem;
+          transition: transform 0.16s ease, box-shadow 0.18s ease, border-color 0.16s ease;
+          word-break: keep-all;
+        }
+        .mg-drug-card:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 10px 22px rgba(15, 23, 42, 0.08) !important;
+        }
+        .mg-drug-add-btn {
+          flex-shrink: 0;
+          border-radius: 8px;
+          padding: 0.28rem 0.62rem;
+          font-size: 0.72rem;
+          font-weight: 700;
+          cursor: pointer;
+          transition: transform 0.14s ease, filter 0.15s ease, background-color 0.15s ease;
+        }
+        .mg-drug-add-btn:hover {
+          transform: translateY(-1px);
+          filter: brightness(0.98);
+        }
+        .mg-drug-ext-link {
+          font-size: 0.7rem;
+          font-weight: 700;
+          border-radius: 7px;
+          padding: 0.2rem 0.5rem;
+          text-decoration: none;
+          display: inline-flex;
+          align-items: center;
+          gap: 0.2rem;
+          transition: transform 0.14s ease, filter 0.14s ease;
+        }
+        .mg-drug-ext-link:hover {
+          transform: translateY(-1px);
+          filter: brightness(0.96);
+        }
+      `}</style>
+
+      {/* 메디컬 틸 헤더 배너 */}
+      <div className="mg-drug-hero">
+        <div style={{ position: "relative", zIndex: 1 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", flexWrap: "wrap", marginBottom: "0.3rem" }}>
+            <span style={{ fontSize: "1.06rem", fontWeight: 800, color: "#ffffff", letterSpacing: "-0.01em" }}>
               💊 피부과 외용제 · 항히스타민 성분 백과사전
             </span>
             <span
               style={{
-                fontSize: "0.7rem",
-                fontWeight: 700,
-                background: "#eff6ff",
-                color: "#0d6efd",
-                padding: "0.16rem 0.55rem",
+                fontSize: "0.69rem",
+                fontWeight: 800,
+                background: "rgba(94, 234, 212, 0.16)",
+                color: "#5eead4",
+                padding: "0.16rem 0.58rem",
                 borderRadius: "999px",
-                border: "1px solid #dbeafe",
+                border: "1px solid rgba(94, 234, 212, 0.35)",
               }}
             >
               총 {DRUG_DETAIL_CATALOG.length}종 수록 · 오인 처방 방지
             </span>
           </div>
-          <p style={{ margin: 0, fontSize: "0.78rem", color: "#64748b", lineHeight: 1.45, wordBreak: "keep-all" }}>
+          <p style={{ margin: 0, fontSize: "0.79rem", color: "rgba(226, 232, 240, 0.9)", lineHeight: 1.48, wordBreak: "keep-all" }}>
             성분·스테로이드 등급, 제형 외형과 장단점·부작용을 대조하고 공식 실물 사진을 바로 확인할 수 있습니다.
           </p>
         </div>
 
         <button
           type="button"
+          className="mg-drug-expand-btn"
           onClick={() => {
             setExpandAll((prev) => !prev);
             setExpandedDrug("");
-          }}
-          style={{
-            border: "1px solid #cbd5e1",
-            background: expandAll ? "#eff6ff" : "#f8fafc",
-            color: expandAll ? "#0d6efd" : "#334155",
-            borderRadius: "8px",
-            padding: "0.34rem 0.7rem",
-            fontSize: "0.74rem",
-            fontWeight: 700,
-            cursor: "pointer",
-            whiteSpace: "nowrap",
           }}
         >
           {expandAll ? "▲ 전체 상세 접기" : "▼ 전체 상세 펼치기"}
@@ -595,7 +713,7 @@ export default function DrugReferencePanel({
           <span
             style={{
               position: "absolute",
-              left: "0.72rem",
+              left: "0.76rem",
               fontSize: "0.82rem",
               color: "#94a3b8",
               pointerEvents: "none",
@@ -605,19 +723,10 @@ export default function DrugReferencePanel({
           </span>
           <input
             type="text"
+            className="mg-drug-search-input"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="약품명(에스로반·니조랄), 성분(타크로리무스), 증상(여드름·화상) 검색..."
-            style={{
-              width: "100%",
-              boxSizing: "border-box",
-              padding: "0.54rem 2rem 0.54rem 2.05rem",
-              borderRadius: "10px",
-              border: "1px solid #cbd5e1",
-              background: "#f8fafc",
-              fontSize: "0.81rem",
-              outline: "none",
-            }}
           />
           {searchTerm && (
             <button
@@ -650,15 +759,16 @@ export default function DrugReferencePanel({
           type="button"
           onClick={() => setOnlyFaceSafe((prev) => !prev)}
           style={{
-            border: onlyFaceSafe ? "1.5px solid #16a34a" : "1px solid #cbd5e1",
-            background: onlyFaceSafe ? "#f0fdf4" : "#ffffff",
-            color: onlyFaceSafe ? "#15803d" : "#475569",
+            border: onlyFaceSafe ? "1.5px solid #0f766e" : "1px solid #cbd5e1",
+            background: onlyFaceSafe ? "#f0fdfa" : "#ffffff",
+            color: onlyFaceSafe ? "#0f766e" : "#475569",
             borderRadius: "10px",
-            padding: "0.5rem 0.8rem",
+            padding: "0.54rem 0.85rem",
             fontSize: "0.78rem",
             fontWeight: 700,
             cursor: "pointer",
             whiteSpace: "nowrap",
+            transition: "all 0.15s ease",
           }}
         >
           {onlyFaceSafe ? "✓ 얼굴·민감부위 가능만 보는 중" : "😊 얼굴·민감부위 가능만 보기"}
@@ -666,7 +776,7 @@ export default function DrugReferencePanel({
       </div>
 
       {/* 분류 필터 탭 */}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.38rem" }}>
         {[
           { id: "ALL", label: `전체 (${categoryCounts.ALL})` },
           { id: "STEROID", label: `스테로이드 (${categoryCounts.STEROID})` },
@@ -681,24 +791,15 @@ export default function DrugReferencePanel({
             <button
               key={tab.id}
               type="button"
+              className={`mg-drug-cat-btn ${active ? "active" : ""}`}
               onClick={() => setSelectedCat(tab.id)}
-              style={{
-                border: active ? "1px solid #0d6efd" : "1px solid #e2e8f0",
-                background: active ? "#0d6efd" : "#f8fafc",
-                color: active ? "#ffffff" : "#475569",
-                borderRadius: "999px",
-                padding: "0.28rem 0.68rem",
-                fontSize: "0.73rem",
-                fontWeight: 700,
-                cursor: "pointer",
-                transition: "all 0.14s ease",
-              }}
             >
               {tab.label}
             </button>
           );
         })}
       </div>
+
 
       {/* 2열 의약품 상세 카드 그리드 */}
       <div
@@ -718,6 +819,7 @@ export default function DrugReferencePanel({
           return (
             <div
               key={drug.name}
+              className="mg-drug-card"
               style={{
                 border: contextWarn
                   ? "1px solid #fca5a5"
@@ -820,25 +922,24 @@ export default function DrugReferencePanel({
                 {onToggleMed && (
                   <button
                     type="button"
+                    className="mg-drug-add-btn"
                     onClick={(e) => {
                       e.stopPropagation();
                       onToggleMed(drug.name);
                     }}
                     style={{
-                      flexShrink: 0,
-                      border: isSelected ? "1px solid #0d6efd" : "1px solid #cbd5e1",
-                      background: isSelected ? "#eff6ff" : "#f8fafc",
-                      color: isSelected ? "#0d6efd" : "#334155",
-                      borderRadius: "8px",
-                      padding: "0.26rem 0.56rem",
-                      fontSize: "0.72rem",
-                      fontWeight: 700,
-                      cursor: "pointer",
+                      border: isSelected ? "none" : "1px solid #cbd5e1",
+                      background: isSelected
+                        ? "linear-gradient(135deg, #0d6efd 0%, #0f766e 100%)"
+                        : "#f8fafc",
+                      color: isSelected ? "#ffffff" : "#334155",
+                      boxShadow: isSelected ? "0 3px 8px rgba(13, 110, 253, 0.22)" : "none",
                     }}
                   >
                     {isSelected ? "✓ 담김" : "+ 담기"}
                   </button>
                 )}
+
               </div>
 
               {/* 실시간 부위·증상 충돌 경고 */}

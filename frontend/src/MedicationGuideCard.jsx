@@ -363,8 +363,94 @@ export default function MedicationGuideCard({
   const ftuGuide = report?.guide?.ftu_dosage_guide || {};
   const grams = ftuGuide.estimated_grams ?? ftuGuide.recommended_grams;
 
-  return (
+    return (
     <div className="card">
+      <style>{`
+        .mg-ftu-card {
+          background: linear-gradient(135deg, #eff6ff 0%, #f0fdfa 100%);
+          border: 1px solid #99f6e4;
+          border-left: 4px solid #0f766e;
+          color: #134e4a;
+          padding: 1rem 1.1rem;
+          border-radius: 13px;
+          font-size: 0.9rem;
+          line-height: 1.5;
+          word-break: keep-all;
+        }
+        .mg-ftu-card.tone-danger {
+          border-left-color: #dc2626 !important;
+        }
+        .mg-ftu-card.tone-warn {
+          border-left-color: #d97706 !important;
+        }
+        .mg-ftu-card.tone-success {
+          border-left-color: #16a34a !important;
+        }
+        .mg-med-card {
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+          border-top: 3px solid #0f766e;
+          border-radius: 13px;
+          margin: 0;
+          padding: 1rem 1.08rem;
+          box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+          transition: transform 0.16s ease, box-shadow 0.18s ease, border-color 0.16s ease;
+          word-break: keep-all;
+        }
+        .mg-med-card.high-potency {
+          border-top-color: #dc2626;
+        }
+        .mg-med-card:hover {
+          transform: translateY(-2px);
+          border-color: #93c5fd;
+          box-shadow: 0 10px 22px rgba(15, 23, 42, 0.075);
+        }
+        .mg-sched-mini-btn {
+          border: 1px solid #99f6e4;
+          background: #f0fdfa;
+          color: #0f766e;
+          border-radius: 8px;
+          padding: 0.25rem 0.6rem;
+          font-size: 0.73rem;
+          font-weight: 700;
+          cursor: pointer;
+          transition: all 0.14s ease;
+          white-space: nowrap;
+        }
+        .mg-sched-mini-btn:hover {
+          background: #ccfbf1;
+          transform: translateY(-1px);
+        }
+        .mg-sched-mini-btn.registered {
+          border-color: #86efac;
+          background: #f0fdf4;
+          color: #15803d;
+        }
+        .mg-next-zone-btn {
+          border: none;
+          background: linear-gradient(135deg, #0d6efd 0%, #0f766e 100%);
+          color: #ffffff;
+          border-radius: 10px;
+          padding: 0.5rem 0.98rem;
+          font-size: 0.8rem;
+          font-weight: 700;
+          cursor: pointer;
+          box-shadow: 0 4px 12px rgba(13, 110, 253, 0.22);
+          transition: transform 0.14s ease, filter 0.15s ease, box-shadow 0.16s ease;
+        }
+        .mg-next-zone-btn:hover {
+          transform: translateY(-1.5px);
+          filter: brightness(1.06);
+          box-shadow: 0 7px 16px rgba(15, 118, 110, 0.28);
+        }
+        @media print {
+          .mg-med-card {
+            box-shadow: none !important;
+            transform: none !important;
+          }
+        }
+      `}</style>
+
       <div
         style={{
           display: "flex",
@@ -372,24 +458,38 @@ export default function MedicationGuideCard({
           alignItems: "center",
           flexWrap: "wrap",
           gap: "0.5rem",
-          marginBottom: "0.85rem",
+          marginBottom: "0.9rem",
+          paddingBottom: "0.7rem",
+          borderBottom: "1px solid #f1f5f9",
         }}
       >
-        <h2 className="card-title" style={{ margin: 0 }}>
-          연고 적정량(FTU) 및 맞춤형 복약 가이드
-        </h2>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+          <span
+            style={{
+              width: "4px",
+              height: "18px",
+              borderRadius: "999px",
+              background: "linear-gradient(180deg, #0d6efd 0%, #0f766e 100%)",
+              display: "inline-block",
+              flexShrink: 0,
+            }}
+          />
+          <h2 className="card-title" style={{ margin: 0 }}>
+            연고 적정량(FTU) 및 맞춤형 복약 가이드
+          </h2>
+        </div>
         <span
           style={{
-            fontSize: "0.75rem",
-            fontWeight: 700,
-            color: "#0369a1",
-            background: "#e0f2fe",
-            border: "1px solid #bae6fd",
+            fontSize: "0.73rem",
+            fontWeight: 800,
+            color: "#0f766e",
+            background: "#f0fdfa",
+            border: "1px solid #99f6e4",
             borderRadius: "999px",
-            padding: "0.26rem 0.72rem",
+            padding: "0.24rem 0.72rem",
           }}
         >
-          식약처 e약은요 · 심평원 DUR 검증
+          🛡️ 식약처 e약은요 · 심평원 DUR 검증
         </span>
       </div>
 
@@ -404,39 +504,40 @@ export default function MedicationGuideCard({
         </div>
       )}
 
-      <div className="ftu-box" style={{ wordBreak: "keep-all", ...ftuToneStyle }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.35rem" }}>
-          <strong>
+      <div className={`ftu-box mg-ftu-card tone-${medContext.tone}`} style={ftuToneStyle}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.4rem" }}>
+          <strong style={{ fontSize: "0.93rem" }}>
             📏 {medContext.titlePrefix} ({ftuGuide.body_part_label}): {ftuGuide.recommended_ftu} FTU
             {typeof grams === "number" ? ` (${grams}g)` : ""}
           </strong>
           <span
             style={{
-              fontSize: "0.7rem",
+              fontSize: "0.71rem",
               fontWeight: 700,
-              padding: "0.14rem 0.52rem",
+              padding: "0.16rem 0.58rem",
               borderRadius: "999px",
-              background: "rgba(255,255,255,0.8)",
-              border: "1px solid rgba(15,23,42,0.12)",
+              background: "rgba(255,255,255,0.88)",
+              border: "1px solid rgba(15,23,42,0.1)",
             }}
           >
             {medContext.badge}
           </span>
         </div>
-        <div style={{ marginTop: "0.3rem", lineHeight: 1.52 }}>{medContext.instruction}</div>
+        <div style={{ marginTop: "0.38rem", lineHeight: 1.55, fontSize: "0.86rem" }}>{medContext.instruction}</div>
       </div>
 
       {filteredRefNotices.length > 0 && (
         <div
           style={{
             marginTop: "0.75rem",
-            padding: "0.7rem 0.9rem",
+            padding: "0.72rem 0.95rem",
             background: "#fef2f2",
             border: "1px solid #fecaca",
+            borderLeft: "4px solid #dc2626",
             borderRadius: "10px",
             fontSize: "0.79rem",
             color: "#991b1b",
-            lineHeight: 1.48,
+            lineHeight: 1.5,
             wordBreak: "keep-all",
           }}
         >
@@ -454,6 +555,7 @@ export default function MedicationGuideCard({
             padding: "1rem 1.1rem",
             background: "#fffbeb",
             border: "1px solid #fde68a",
+            borderLeft: "4px solid #d97706",
             borderRadius: "12px",
             fontSize: "0.84rem",
             color: "#92400e",
@@ -473,27 +575,31 @@ export default function MedicationGuideCard({
               String(m.guidance_summary || "").includes("입력하신 국소 외용제의");
             const fallbackMeta = isGenericFallback ? FALLBACK_DRUG_META[cleanKey] : null;
 
-            const displayBadge = fallbackMeta ? fallbackMeta.badge : gradeBadge;
+            const displayBadge = String((fallbackMeta ? fallbackMeta.badge : gradeBadge) || "");
             const displayIngredient = fallbackMeta ? fallbackMeta.ingredient : m.ingredient;
             const displayLines = fallbackMeta ? fallbackMeta.lines : lines;
             const isHighPotency = displayBadge.includes("1등급") || displayBadge.includes("초강력");
             const contextualTip = getContextualDrugTip(cleanKey, displayIngredient, displayBadge);
+            const isScheduled = schedules.some((s) => s.drug_name === m.drug_name);
 
             return (
-              <div key={idx} className="med-item" style={{ margin: 0, padding: "0.95rem 1.05rem", wordBreak: "keep-all" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "0.45rem", marginBottom: "0.5rem" }}>
+              <div
+                key={idx}
+                className={`med-item mg-med-card${isHighPotency ? " high-potency" : ""}`}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "0.45rem", marginBottom: "0.52rem" }}>
                   <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "0.4rem" }}>
                     <strong style={{ fontSize: "0.96rem", color: "#0f172a" }}>💊 {m.drug_name}</strong>
                     {displayBadge && (
                       <span
                         style={{
-                          fontSize: "0.72rem",
+                          fontSize: "0.71rem",
                           fontWeight: 700,
-                          padding: "0.16rem 0.5rem",
+                          padding: "0.16rem 0.52rem",
                           borderRadius: "999px",
-                          background: isHighPotency ? "#fee2e2" : "#e0f2fe",
-                          color: isHighPotency ? "#b91c1c" : "#0369a1",
-                          border: isHighPotency ? "1px solid #fecaca" : "1px solid #bae6fd",
+                          background: isHighPotency ? "#fee2e2" : "#f0fdfa",
+                          color: isHighPotency ? "#b91c1c" : "#0f766e",
+                          border: isHighPotency ? "1px solid #fecaca" : "1px solid #99f6e4",
                         }}
                       >
                         {displayBadge}
@@ -504,26 +610,16 @@ export default function MedicationGuideCard({
                   {onQuickAddSchedule && (
                     <button
                       type="button"
-                      className="no-print"
+                      className={`no-print mg-sched-mini-btn${isScheduled ? " registered" : ""}`}
                       onClick={() => onQuickAddSchedule(m.drug_name, displayLines[1]?.value || displayLines[0]?.value)}
-                      style={{
-                        border: "1px solid #bae6fd",
-                        background: "#f0f9ff",
-                        color: "#0369a1",
-                        borderRadius: "6px",
-                        padding: "0.22rem 0.55rem",
-                        fontSize: "0.74rem",
-                        fontWeight: 700,
-                        cursor: "pointer",
-                      }}
                     >
-                      {schedules.some((s) => s.drug_name === m.drug_name) ? "✓ 알림 등록됨" : "⏰ + 알림 등록"}
+                      {isScheduled ? "✓ 알림 등록됨" : "⏰ + 알림 등록"}
                     </button>
                   )}
                 </div>
 
-                <div style={{ marginBottom: "0.45rem" }}>
-                  <span style={{ fontSize: "0.74rem", color: "#475569", background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "6px", padding: "0.18rem 0.5rem" }}>
+                <div style={{ marginBottom: "0.5rem" }}>
+                  <span style={{ fontSize: "0.73rem", fontWeight: 600, color: "#475569", background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "6px", padding: "0.2rem 0.54rem" }}>
                     성분: {displayIngredient}
                   </span>
                 </div>
@@ -531,22 +627,22 @@ export default function MedicationGuideCard({
                 {contextualTip && (
                   <div
                     style={{
-                      marginBottom: "0.5rem",
-                      padding: "0.38rem 0.58rem",
+                      marginBottom: "0.55rem",
+                      padding: "0.42rem 0.62rem",
                       borderRadius: "8px",
-                      background: "#eff6ff",
-                      border: "1px solid #bfdbfe",
+                      background: "linear-gradient(135deg, #eff6ff 0%, #f0fdfa 100%)",
+                      border: "1px solid #bae6fd",
                       fontSize: "0.76rem",
                       fontWeight: 700,
-                      color: "#1e40af",
-                      lineHeight: 1.42,
+                      color: "#0f4c81",
+                      lineHeight: 1.44,
                     }}
                   >
                     {contextualTip}
                   </div>
                 )}
 
-                <ul style={{ margin: 0, paddingLeft: "1.05rem", display: "flex", flexDirection: "column", gap: "0.26rem", fontSize: "0.82rem", color: "#334155", lineHeight: 1.5 }}>
+                <ul style={{ margin: 0, paddingLeft: "1.05rem", display: "flex", flexDirection: "column", gap: "0.28rem", fontSize: "0.82rem", color: "#334155", lineHeight: 1.52 }}>
                   {displayLines
                     .filter((line) => {
                       const v = (line.value || "").trim();
@@ -572,11 +668,10 @@ export default function MedicationGuideCard({
       )}
 
       {onNextZone && (
-        <div className="no-print" style={{ marginTop: "0.9rem", textAlign: "right" }}>
+        <div className="no-print" style={{ marginTop: "1rem", textAlign: "right" }}>
           <button
             type="button"
-            className="btn-outline"
-            style={{ fontSize: "0.8rem", fontWeight: 700, color: "#0d6efd", borderColor: "#bfdbfe", background: "#eff6ff" }}
+            className="mg-next-zone-btn"
             onClick={onNextZone}
           >
             다음: 생활 관리 · 진료 질문 보기 →

@@ -28,8 +28,7 @@ const API_BASE =
     ? import.meta.env.VITE_API_BASE_URL
     : `https://${window.location.hostname}:8000`;
 
-const resolveImageUrl = (rawUrl) => {
-  const MAX_IMAGE_SIZE_MB = 10;
+const MAX_IMAGE_SIZE_MB = 10;
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 const validateImageFile = (file) => {
@@ -42,12 +41,15 @@ const validateImageFile = (file) => {
   }
   return null;
 };
+
+const resolveImageUrl = (rawUrl) => {
   if (!rawUrl) return "";
   if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://") || rawUrl.startsWith("blob:")) {
     return rawUrl;
   }
   return `${API_BASE}${rawUrl.startsWith("/") ? rawUrl : `/${rawUrl}`}`;
 };
+
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState(null);
@@ -599,8 +601,6 @@ export default function App() {
   };
 
     const handleResetCase = () => {
-    setBodyPart("TRUNK");
-    setOnsetDuration("");
     setItchScore(0);
     setPainScore(0);
     setBodyPart("TRUNK");
@@ -1003,15 +1003,57 @@ export default function App() {
           width: 42px;
           height: 42px;
           border-radius: 12px;
-          background: linear-gradient(135deg, #0d6efd 0%, #0a4296 100%) !important;
+          background: linear-gradient(135deg, #0d6efd 0%, #0f766e 100%) !important;
           color: #ffffff !important;
           display: flex;
           align-items: center;
           justify-content: center;
           font-size: 1.3rem;
-          box-shadow: 0 4px 12px rgba(13, 110, 253, 0.25);
+          box-shadow: 0 4px 14px rgba(15, 118, 110, 0.26);
           flex-shrink: 0;
         }
+                .mg-web-auth-btn {
+          background: linear-gradient(135deg, #0d6efd 0%, #0b5ed7 55%, #0f766e 100%) !important;
+          color: #ffffff !important;
+          border: none !important;
+          border-radius: 9px !important;
+          padding: 0.44rem 0.92rem !important;
+          font-size: 0.81rem !important;
+          font-weight: 700 !important;
+          cursor: pointer;
+          box-shadow: 0 4px 12px rgba(13, 110, 253, 0.24);
+          transition: transform 0.14s ease, box-shadow 0.16s ease, filter 0.16s ease;
+          white-space: nowrap;
+        }
+        .mg-web-auth-btn:hover {
+          transform: translateY(-1px);
+          filter: brightness(1.06);
+          box-shadow: 0 6px 16px rgba(15, 118, 110, 0.3);
+        }
+        .mg-chat-fab {
+          list-style: none;
+          display: inline-flex;
+          align-items: center;
+          gap: 0.55rem;
+          background: linear-gradient(135deg, #0b2545 0%, #0d6efd 58%, #0f766e 100%);
+          color: #ffffff;
+          border: 1px solid rgba(255, 255, 255, 0.22);
+          border-radius: 999px;
+          padding: 0.85rem 1.38rem;
+          font-size: 0.94rem;
+          font-weight: 700;
+          cursor: pointer;
+          box-shadow: 0 10px 26px rgba(11, 37, 69, 0.34);
+          user-select: none;
+          transition: transform 0.16s ease, box-shadow 0.18s ease, filter 0.16s ease;
+        }
+        .mg-chat-fab:hover {
+          transform: translateY(-2px);
+          filter: brightness(1.06);
+          box-shadow: 0 14px 30px rgba(15, 118, 110, 0.38);
+        }
+
+
         .mg-web-header .brand-title {
           margin: 0;
           font-size: 1.24rem !important;
@@ -1053,21 +1095,7 @@ export default function App() {
           background: #e2e8f0;
           margin: 0 0.15rem;
         }
-        .mg-web-auth-btn {
-          background: linear-gradient(135deg, #0d6efd 0%, #0a4296 100%) !important;
-          color: #ffffff !important;
-          border: none !important;
-          border-radius: 9px !important;
-          padding: 0.44rem 0.9rem !important;
-          font-size: 0.81rem !important;
-          font-weight: 700 !important;
-          cursor: pointer;
-          box-shadow: 0 3px 10px rgba(13, 110, 253, 0.22);
-          white-space: nowrap;
-        }
-        .mg-web-auth-btn:hover {
-          filter: brightness(1.05);
-        }
+       
         @media (max-width: 860px) {
           .top-nav.mg-web-header {
             padding: 0.65rem 0.9rem !important;
@@ -1106,20 +1134,45 @@ export default function App() {
             padding: 0 0.65rem !important;
           }
         }
+                /* 상단 헤더 우측 유틸리티 버튼 높이·모서리 통일 */
+        .mg-web-header .nav-actions .header-live-widget,
+        .mg-web-header .nav-actions .btn-outline,
+        .mg-web-header .nav-actions .badge-pill,
+        .mg-web-header .mg-web-auth-btn {
+          height: 34px !important;
+          padding: 0 0.78rem !important;
+          border-radius: 10px !important;
+          display: inline-flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          gap: 0.28rem;
+          font-size: 0.78rem !important;
+          line-height: 1 !important;
+          box-sizing: border-box;
+        }
+        /* 챗봇 펼쳤을 때 상단 토글 버튼 우측 끝 정렬 */
+        .floating-chat-dock details {
+          text-align: right;
+        }
+        .floating-chat-dock details > div {
+          text-align: left;
+        }
+        /* 3구역 전환 탭 메디컬 틸 통일 */
         .mg-zone-tabs {
           display: grid;
           grid-template-columns: repeat(3, 1fr);
-          gap: 0.5rem;
-          background: #e2e8f0;
+          gap: 0.45rem;
+          background: #f1f5f9;
+          border: 1px solid #e2e8f0;
           padding: 0.32rem;
           border-radius: 14px;
           margin-bottom: 0.95rem;
         }
         .mg-zone-btn {
-          border: none;
+          border: 1px solid transparent;
           border-radius: 10px;
-          padding: 0.68rem 0.6rem;
-          font-size: 0.85rem;
+          padding: 0.64rem 0.6rem;
+          font-size: 0.84rem;
           font-weight: 700;
           cursor: pointer;
           color: #475569;
@@ -1128,25 +1181,67 @@ export default function App() {
           align-items: center;
           justify-content: center;
           gap: 0.4rem;
-          transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+          transition: all 0.16s ease;
           word-break: keep-all;
         }
         .mg-zone-btn:hover {
           color: #0f172a;
+          background: rgba(255, 255, 255, 0.6);
         }
         .mg-zone-btn.active {
           background: #ffffff;
-          color: #0a4296;
-          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+          color: #0f766e;
+          border-color: #99f6e4;
+          box-shadow: 0 3px 10px rgba(15, 118, 110, 0.1);
         }
         .mg-zone-badge {
           font-size: 0.7rem;
           font-weight: 800;
-          padding: 0.12rem 0.45rem;
+          padding: 0.12rem 0.48rem;
           border-radius: 999px;
-          background: #eff6ff;
-          color: #0d6efd;
+          background: #f0fdfa;
+          color: #0f766e;
+          border: 1px solid #99f6e4;
         }
+        /* 구역 1: AI 병변 분석 카드 메디컬 틸 통일 */
+        .gradcam-frame {
+          border: 2px solid #bae6fd !important;
+          border-radius: 14px !important;
+          box-shadow: 0 8px 20px rgba(15, 23, 42, 0.1);
+        }
+        .disease-highlight {
+          background: linear-gradient(135deg, #f8fbff 0%, #f0fdfa 100%) !important;
+          border: 1px solid #bae6fd;
+          border-left: 4px solid #0f766e;
+          border-radius: 13px !important;
+          padding: 1.05rem 1.15rem !important;
+        }
+        .disease-name {
+          color: #0b3b60 !important;
+          font-weight: 800;
+        }
+        .mini-fill {
+          background: linear-gradient(90deg, #0d6efd 0%, #0f766e 100%) !important;
+          border-radius: 999px;
+        }
+        .mg-zone1-next-btn {
+          border: none;
+          background: linear-gradient(135deg, #0d6efd 0%, #0f766e 100%);
+          color: #ffffff;
+          border-radius: 10px;
+          padding: 0.5rem 0.98rem;
+          font-size: 0.8rem;
+          font-weight: 700;
+          cursor: pointer;
+          box-shadow: 0 4px 12px rgba(13, 110, 253, 0.22);
+          transition: transform 0.14s ease, filter 0.15s ease, box-shadow 0.16s ease;
+        }
+        .mg-zone1-next-btn:hover {
+          transform: translateY(-1.5px);
+          filter: brightness(1.06);
+          box-shadow: 0 7px 16px rgba(15, 118, 110, 0.28);
+        }
+
         .mg-med-grid {
           display: grid;
           grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
@@ -1309,13 +1404,13 @@ export default function App() {
             <h1 className="brand-title">
               <span>MediGuide</span>
               <span style={{ color: "#0d6efd" }}>AI</span>
-              <span
+                            <span
                 style={{
                   fontSize: "0.66rem",
                   fontWeight: 800,
-                  color: "#0369a1",
-                  background: "#e0f2fe",
-                  border: "1px solid #bae6fd",
+                  color: "#0f766e",
+                  background: "#f0fdfa",
+                  border: "1px solid #99f6e4",
                   padding: "0.1rem 0.45rem",
                   borderRadius: "999px",
                   marginLeft: "0.15rem",
@@ -1323,6 +1418,7 @@ export default function App() {
               >
                 CDSS
               </span>
+
             </h1>
             <p className="brand-sub">피부 병변 스크리닝 · 식약처 DUR · FTU 맞춤형 복약 가이드</p>
           </div>
@@ -2669,12 +2765,36 @@ export default function App() {
                       };
                       const isUrgent = rawLevel === "EMERGENCY_ER" || rawLevel === "HIGH_URGENT" || rawLevel === "HIGH";
                       return (
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.85rem" }}>
-                          <h2 className="card-title" style={{ margin: 0 }}>AI 병변 스크리닝 & 의심 부위 시각화</h2>
+                                                <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            flexWrap: "wrap",
+                            gap: "0.5rem",
+                            marginBottom: "0.9rem",
+                            paddingBottom: "0.7rem",
+                            borderBottom: "1px solid #f1f5f9",
+                          }}
+                        >
+                          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                            <span
+                              style={{
+                                width: "4px",
+                                height: "18px",
+                                borderRadius: "999px",
+                                background: "linear-gradient(180deg, #0d6efd 0%, #0f766e 100%)",
+                                display: "inline-block",
+                                flexShrink: 0,
+                              }}
+                            />
+                            <h2 className="card-title" style={{ margin: 0 }}>AI 병변 스크리닝 & 의심 부위 시각화</h2>
+                          </div>
                           <span className={`badge-pill ${isUrgent ? "badge-danger" : "badge-info"}`}>
                             {levelLabelMap[rawLevel] || rawLevel}
                           </span>
                         </div>
+
                       );
                     })()}
 
@@ -2755,11 +2875,10 @@ export default function App() {
                           </div>
                         ))}
 
-                        <div className="no-print" style={{ marginTop: "0.9rem", textAlign: "right" }}>
+                        <div className="no-print" style={{ marginTop: "0.95rem", textAlign: "right" }}>
                           <button
                             type="button"
-                            className="btn-outline"
-                            style={{ fontSize: "0.8rem", fontWeight: 700, color: "#0d6efd", borderColor: "#bfdbfe", background: "#eff6ff" }}
+                            className="mg-zone1-next-btn"
                             onClick={() => setReportZone("medication")}
                           >
                             다음: 연고 적정량 · 복약법 보기 →
@@ -2819,25 +2938,9 @@ export default function App() {
         </main>
       )}
 
-      <aside className="no-print floating-chat-dock">
+                  <aside className="no-print floating-chat-dock">
         <details ref={chatDockRef} style={{ position: "relative" }}>
-          <summary
-            style={{
-              listStyle: "none",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "0.55rem",
-              background: "linear-gradient(135deg, #0d6efd 0%, #0a4296 100%)",
-              color: "#ffffff",
-              borderRadius: "999px",
-              padding: "0.85rem 1.35rem",
-              fontSize: "0.94rem",
-              fontWeight: 700,
-              cursor: "pointer",
-              boxShadow: "0 8px 24px rgba(13, 110, 253, 0.35)",
-              userSelect: "none",
-            }}
-          >
+          <summary className="mg-chat-fab">
             <span>💬 AI 복약 · 피부 상담</span>
           </summary>
           <div style={{ marginTop: "0.65rem" }}>
