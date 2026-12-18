@@ -118,43 +118,163 @@ export default function HistoryDashboard({
   return (
     <main style={{ width: "100%", maxWidth: "1280px", margin: "1.25rem auto", padding: "0 0.85rem" }}>
       <div className="card" style={{ padding: "1.25rem" }}>
-        <div className="mg-subhero">
-          <div>
+        <style>{`
+          .mg-hist-hero {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, #0b1f3a 0%, #0a3c6b 55%, #0d6b68 100%);
+            border-radius: 15px;
+            padding: 1.25rem 1.4rem;
+            margin-bottom: 1rem;
+            color: #ffffff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.85rem;
+            box-shadow: 0 10px 26px rgba(11, 31, 58, 0.15);
+            word-break: keep-all;
+          }
+          .mg-hist-hero::before {
+            content: "";
+            position: absolute;
+            top: -50%;
+            right: -8%;
+            width: 240px;
+            height: 240px;
+            background: radial-gradient(circle, rgba(94, 234, 212, 0.24) 0%, transparent 70%);
+            pointer-events: none;
+          }
+          .mg-hist-hero-btn {
+            position: relative;
+            z-index: 1;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            background: rgba(255, 255, 255, 0.14);
+            color: #ffffff;
+            border-radius: 9px;
+            padding: 0.44rem 0.84rem;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            backdrop-filter: blur(6px);
+            transition: background-color 0.15s ease, transform 0.14s ease;
+          }
+          .mg-hist-hero-btn:hover {
+            background: rgba(255, 255, 255, 0.24);
+            transform: translateY(-1px);
+          }
+          .mg-hist-hero-btn.primary {
+            border: none;
+            background: linear-gradient(135deg, #38bdf8 0%, #2dd4bf 100%);
+            color: #082f49;
+            font-weight: 800;
+            box-shadow: 0 4px 14px rgba(45, 212, 191, 0.28);
+          }
+          .mg-hist-hero-btn.primary:hover {
+            filter: brightness(1.05);
+          }
+          .mg-hist-stat {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-top: 3px solid #0d6efd;
+            border-radius: 13px;
+            padding: 0.9rem 1.05rem;
+            box-shadow: 0 3px 12px rgba(15, 23, 42, 0.035);
+            transition: transform 0.15s ease, box-shadow 0.16s ease;
+          }
+          .mg-hist-stat:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 18px rgba(15, 23, 42, 0.065);
+          }
+          .mg-trend-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 11px;
+            padding: 0.58rem 0.38rem;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.15s ease, transform 0.14s ease, box-shadow 0.16s ease;
+          }
+          .mg-trend-card:hover {
+            border-color: #0d6efd;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(13, 110, 253, 0.1);
+          }
+          .mg-hist-chip {
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #475569;
+            border-radius: 999px;
+            padding: 0.27rem 0.68rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.14s ease;
+          }
+          .mg-hist-chip:hover {
+            border-color: #93c5fd;
+            color: #0d6efd;
+            background: #eff6ff;
+          }
+          .mg-hist-chip.active {
+            border-color: transparent;
+            background: linear-gradient(135deg, #0d6efd 0%, #0f766e 100%);
+            color: #ffffff;
+            box-shadow: 0 3px 9px rgba(13, 110, 253, 0.22);
+          }
+          .mg-hist-open-btn {
+            border: none;
+            background: linear-gradient(135deg, #0d6efd 0%, #0f766e 100%);
+            color: #ffffff;
+            border-radius: 8px;
+            padding: 0.37rem 0.78rem;
+            font-size: 0.77rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 3px 10px rgba(13, 110, 253, 0.22);
+            transition: transform 0.14s ease, filter 0.15s ease;
+          }
+          .mg-hist-open-btn:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.06);
+          }
+        `}</style>
+
+        <div className="mg-hist-hero">
+          <div style={{ position: "relative", zIndex: 1 }}>
             <span
               style={{
                 display: "inline-block",
-                fontSize: "0.74rem",
-                fontWeight: 700,
-                color: "#0d6efd",
-                background: "#ffffff",
-                border: "1px solid #bfdbfe",
-                padding: "0.18rem 0.6rem",
+                fontSize: "0.72rem",
+                fontWeight: 800,
+                color: "#5eead4",
+                background: "rgba(94, 234, 212, 0.15)",
+                border: "1px solid rgba(94, 234, 212, 0.35)",
+                padding: "0.18rem 0.62rem",
                 borderRadius: "999px",
                 marginBottom: "0.45rem",
               }}
             >
               피부 병변 경과 추적 · 리포트 보관함
             </span>
-            <h2 style={{ margin: "0 0 0.28rem 0", fontSize: "1.22rem", color: "#0f172a" }}>
+            <h2 style={{ margin: "0 0 0.28rem 0", fontSize: "1.22rem", color: "#ffffff", letterSpacing: "-0.01em" }}>
               🗂️ 내 피부 스크리닝 · 복약 가이드 히스토리
             </h2>
-            <p style={{ margin: 0, fontSize: "0.84rem", color: "#475569" }}>
+            <p style={{ margin: 0, fontSize: "0.83rem", color: "rgba(226, 232, 240, 0.9)" }}>
               과거 분석 리포트를 다시 열어보거나, 불필요한 기록을 정리하고 두 건의 경과를 나란히 비교해 보세요.
             </p>
           </div>
-          <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", position: "relative", zIndex: 1 }}>
             <button
               type="button"
-              className="btn-outline"
-              style={{ background: "#ffffff", fontWeight: 700 }}
+              className="mg-hist-hero-btn primary"
               onClick={onStartNewAnalysis}
             >
               + 새 분석 시작하기
             </button>
             <button
               type="button"
-              className="btn-outline"
-              style={{ background: "#ffffff", fontWeight: 700 }}
+              className="mg-hist-hero-btn"
               onClick={onFetchHistory}
             >
               🔄 새로고침
@@ -163,7 +283,7 @@ export default function HistoryDashboard({
         </div>
 
         <div className="mg-stat-grid">
-          <div className="mg-stat-card">
+          <div className="mg-hist-stat" style={{ borderTopColor: "#0d6efd" }}>
             <div className="mg-stat-label">완료된 분석 리포트</div>
             <div className="mg-stat-value" style={{ color: "#0d6efd" }}>
               {completedHistoryList.length}건
@@ -172,17 +292,18 @@ export default function HistoryDashboard({
               </span>
             </div>
           </div>
-          <div className="mg-stat-card">
+          <div className="mg-hist-stat" style={{ borderTopColor: "#0f766e" }}>
             <div className="mg-stat-label">가장 자주 확인한 부위</div>
-            <div className="mg-stat-value">{mostFrequentBodyPart}</div>
+            <div className="mg-stat-value" style={{ color: "#0f766e" }}>{mostFrequentBodyPart}</div>
           </div>
-          <div className="mg-stat-card">
+          <div className="mg-hist-stat" style={{ borderTopColor: compareIds.length === 2 ? "#16a34a" : "#64748b" }}>
             <div className="mg-stat-label">2건 경과 비교 선택</div>
             <div className="mg-stat-value" style={{ color: compareIds.length === 2 ? "#15803d" : "#0f172a" }}>
               {compareIds.length} / 2건 선택됨
             </div>
           </div>
         </div>
+
 
         {recentTrendItems.length >= 2 && (
           <div
@@ -216,29 +337,22 @@ export default function HistoryDashboard({
                   const shortDate = formatKstDateTime(item.created_at, true);
                   const bodyLabel = BODY_PART_LABELS[item.body_part] || item.body_part || "";
                   return (
-                    <button
+                                       <button
                       type="button"
                       key={item.record_id}
+                      className="mg-trend-card"
                       onClick={() => onSelectHistoryItem(item)}
                       title={`${item.primary_disease_name} (${bodyLabel}) 리포트 열기`}
-                      style={{
-                        background: "#ffffff",
-                        border: "1px solid #e2e8f0",
-                        borderRadius: "10px",
-                        padding: "0.55rem 0.35rem",
-                        textAlign: "center",
-                        cursor: "pointer",
-                        transition: "border-color 0.15s ease, transform 0.12s ease",
-                      }}
                     >
                       <div
                         style={{
                           fontSize: "0.66rem",
                           fontWeight: 700,
-                          color: "#0369a1",
-                          background: "#f0f9ff",
+                          color: "#0f766e",
+                          background: "#f0fdfa",
+                          border: "1px solid #ccfbf1",
                           borderRadius: "999px",
-                          padding: "0.08rem 0.4rem",
+                          padding: "0.08rem 0.42rem",
                           marginBottom: "0.35rem",
                           display: "inline-block",
                           maxWidth: "100%",
@@ -255,7 +369,7 @@ export default function HistoryDashboard({
                           style={{
                             width: "13px",
                             height: `${Math.max(8, itch * 6)}px`,
-                            background: "#0d6efd",
+                            background: "linear-gradient(180deg, #38bdf8 0%, #0d6efd 100%)",
                             borderRadius: "4px 4px 0 0",
                           }}
                         />
@@ -264,7 +378,7 @@ export default function HistoryDashboard({
                           style={{
                             width: "13px",
                             height: `${Math.max(8, pain * 6)}px`,
-                            background: "#e11d48",
+                            background: "linear-gradient(180deg, #fb7185 0%, #e11d48 100%)",
                             borderRadius: "4px 4px 0 0",
                           }}
                         />
@@ -276,6 +390,7 @@ export default function HistoryDashboard({
                         {shortDate}
                       </div>
                     </button>
+
                   );
                 })}
               </div>
@@ -366,22 +481,13 @@ export default function HistoryDashboard({
             marginBottom: "0.9rem",
           }}
         >
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", alignItems: "center" }}>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", alignItems: "center" }}>
             <button
               type="button"
+              className={`mg-hist-chip ${historyBodyFilter === "ALL" ? "active" : ""}`}
               onClick={() => {
                 setHistoryBodyFilter("ALL");
                 setHistoryVisibleCount(6);
-              }}
-              style={{
-                border: historyBodyFilter === "ALL" ? "1px solid #0d6efd" : "1px solid #cbd5e1",
-                background: historyBodyFilter === "ALL" ? "#eff6ff" : "#ffffff",
-                color: historyBodyFilter === "ALL" ? "#0d6efd" : "#475569",
-                borderRadius: "999px",
-                padding: "0.25rem 0.65rem",
-                fontSize: "0.76rem",
-                fontWeight: 700,
-                cursor: "pointer",
               }}
             >
               전체 부위
@@ -390,25 +496,17 @@ export default function HistoryDashboard({
               <button
                 key={bp}
                 type="button"
+                className={`mg-hist-chip ${historyBodyFilter === bp ? "active" : ""}`}
                 onClick={() => {
                   setHistoryBodyFilter(bp);
                   setHistoryVisibleCount(6);
-                }}
-                style={{
-                  border: historyBodyFilter === bp ? "1px solid #0d6efd" : "1px solid #cbd5e1",
-                  background: historyBodyFilter === bp ? "#eff6ff" : "#ffffff",
-                  color: historyBodyFilter === bp ? "#0d6efd" : "#475569",
-                  borderRadius: "999px",
-                  padding: "0.25rem 0.65rem",
-                  fontSize: "0.76rem",
-                  fontWeight: 700,
-                  cursor: "pointer",
                 }}
               >
                 {BODY_PART_LABELS[bp] || bp}
               </button>
             ))}
           </div>
+
 
           <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "0.55rem" }}>
             <select
@@ -580,17 +678,8 @@ export default function HistoryDashboard({
                       {completed ? (
                         <button
                           type="button"
+                          className="mg-hist-open-btn"
                           onClick={() => onSelectHistoryItem(item)}
-                          style={{
-                            border: "none",
-                            background: "#0d6efd",
-                            color: "#ffffff",
-                            borderRadius: "8px",
-                            padding: "0.36rem 0.72rem",
-                            fontSize: "0.77rem",
-                            fontWeight: 700,
-                            cursor: "pointer",
-                          }}
                         >
                           리포트 열기 →
                         </button>

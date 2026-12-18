@@ -320,27 +320,96 @@ export default function MainWelcomePanel({
   return (
     <>
       <style>{`
+                .mg-hero-banner {
+          position: relative;
+          overflow: hidden;
+          background: linear-gradient(135deg, #0b1f3a 0%, #0a3c6b 52%, #0d6b68 100%);
+          border: 1px solid rgba(255, 255, 255, 0.14);
+          border-radius: 16px;
+          padding: 1.55rem 1.6rem;
+          margin-bottom: 1rem;
+          color: #ffffff;
+          box-shadow: 0 12px 30px rgba(11, 31, 58, 0.18);
+          word-break: keep-all;
+        }
+        .mg-hero-banner::before {
+          content: "";
+          position: absolute;
+          top: -45%;
+          right: -12%;
+          width: 280px;
+          height: 280px;
+          background: radial-gradient(circle, rgba(56, 189, 248, 0.28) 0%, transparent 70%);
+          pointer-events: none;
+        }
+        .mg-hero-grid {
+          position: relative;
+          z-index: 1;
+          display: grid;
+          grid-template-columns: minmax(0, 1.25fr) minmax(190px, 0.85fr);
+          gap: 1.35rem;
+          align-items: center;
+        }
+                .mg-hero-visual {
+          width: 100%;
+          border-radius: 16px;
+          overflow: hidden;
+          -webkit-mask-image: radial-gradient(ellipse 84% 84% at 50% 50%, #000 58%, transparent 100%);
+          mask-image: radial-gradient(ellipse 84% 84% at 50% 50%, #000 58%, transparent 100%);
+        }
+        .mg-hero-visual img {
+          width: 100%;
+          height: auto;
+          display: block;
+          object-fit: cover;
+          transform: scale(1.08);
+          transition: transform 0.35s ease;
+        }
+        .mg-hero-banner:hover .mg-hero-visual img {
+          transform: scale(1.12);
+        }
+
         .mg-hero-cta {
           display: inline-flex;
           align-items: center;
           justify-content: center;
           gap: 0.45rem;
-          background: linear-gradient(135deg, #0d6efd 0%, #0a4296 100%);
-          color: #ffffff;
+          background: linear-gradient(135deg, #38bdf8 0%, #2dd4bf 100%);
+          color: #082f49;
           border: none;
           border-radius: 10px;
-          padding: 0.62rem 1.05rem;
-          font-size: 0.85rem;
-          font-weight: 700;
+          padding: 0.68rem 1.18rem;
+          font-size: 0.86rem;
+          font-weight: 800;
           cursor: pointer;
-          box-shadow: 0 4px 12px rgba(13, 110, 253, 0.24);
-          transition: transform 0.14s ease, box-shadow 0.14s ease;
+          box-shadow: 0 6px 18px rgba(45, 212, 191, 0.28);
+          transition: transform 0.15s ease, box-shadow 0.16s ease, filter 0.16s ease;
           white-space: nowrap;
         }
         .mg-hero-cta:hover {
-          transform: translateY(-1px);
-          box-shadow: 0 6px 16px rgba(13, 110, 253, 0.32);
+          transform: translateY(-2px);
+          filter: brightness(1.05);
+          box-shadow: 0 10px 22px rgba(45, 212, 191, 0.38);
         }
+        @media (max-width: 760px) {
+          .mg-hero-banner {
+            padding: 1.25rem 1.1rem;
+          }
+          .mg-hero-grid {
+            grid-template-columns: 1fr;
+            text-align: center;
+          }
+          .mg-hero-left {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+          }
+          .mg-hero-visual {
+            max-width: 280px;
+            margin: 0 auto;
+          }
+        }
+
         .mg-sample-btn {
           text-align: left;
           background: #ffffff;
@@ -424,54 +493,53 @@ export default function MainWelcomePanel({
         }
       `}</style>
 
-      {/* 최상단 응급 · 전문 진료 안내 배너 */}
+           {/* 최상단 응급 · 전문 진료 안내 배너 */}
       {guideTab !== "clinical" && (
         <div
           className="card m-sec-safety"
           style={{
-            padding: "1.05rem 1.3rem",
+            padding: "0.78rem 1.15rem",
+            marginBottom: "0.95rem",
             background: "linear-gradient(135deg, #fff5f5 0%, #ffffff 100%)",
             border: "1px solid #fecaca",
             borderLeft: "4px solid #dc2626",
             wordBreak: "keep-all",
           }}
         >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.4rem" }}>
-          <strong style={{ fontSize: "0.89rem", color: "#991b1b" }}>
-            🚨 응급 증상 발생 시 즉시 전문 진료를 받으세요
-          </strong>
-          <span
-            style={{
-              fontSize: "0.72rem",
-              fontWeight: 700,
-              color: "#b91c1c",
-              background: "#fee2e2",
-              padding: "0.18rem 0.55rem",
-              borderRadius: "999px",
-            }}
-          >
-            응급 전화 119 · 보건복지콜 129
-          </span>
-        </div>
-        <p style={{ margin: "0 0 0.6rem 0", fontSize: "0.79rem", color: "#7f1d1d", lineHeight: 1.5 }}>
-          고열, 급속히 번지는 물집·피부 벗겨짐, 눈·입술 부종, 호흡곤란이 동반되면 자가 연고 사용을 멈추고 가까운 응급실이나 피부과 전문의를 방문해 주세요.
-        </p>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "0.45rem", fontSize: "0.74rem" }}>
-          <div style={{ background: "#ffffff", border: "1px solid #fecaca", borderRadius: "8px", padding: "0.42rem 0.6rem", color: "#991b1b" }}>
-            <strong>1. 도포 즉시 중단</strong>
-            <div style={{ color: "#7f1d1d", marginTop: "0.1rem" }}>스테로이드·자극 연고 중단</div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.4rem", marginBottom: "0.3rem" }}>
+            <strong style={{ fontSize: "0.85rem", color: "#991b1b" }}>
+              🚨 응급 증상 발생 시 즉시 전문 진료를 받으세요
+            </strong>
+            <span
+              style={{
+                fontSize: "0.7rem",
+                fontWeight: 700,
+                color: "#b91c1c",
+                background: "#fee2e2",
+                padding: "0.14rem 0.52rem",
+                borderRadius: "999px",
+              }}
+            >
+              응급 전화 119 · 보건복지콜 129
+            </span>
           </div>
-          <div style={{ background: "#ffffff", border: "1px solid #fecaca", borderRadius: "8px", padding: "0.42rem 0.6rem", color: "#991b1b" }}>
-            <strong>2. 환부 보호 유지</strong>
-            <div style={{ color: "#7f1d1d", marginTop: "0.1rem" }}>수포 터뜨리지 않고 거즈 보호</div>
-          </div>
-          <div style={{ background: "#ffffff", border: "1px solid #fecaca", borderRadius: "8px", padding: "0.42rem 0.6rem", color: "#991b1b" }}>
-            <strong>3. 복약 내역 지참</strong>
-            <div style={{ color: "#7f1d1d", marginTop: "0.1rem" }}>사용 중인 연고·처방전 지참</div>
+          <p style={{ margin: "0 0 0.48rem 0", fontSize: "0.76rem", color: "#7f1d1d", lineHeight: 1.45 }}>
+            고열, 급속히 번지는 물집·피부 벗겨짐, 눈·입술 부종, 호흡곤란이 동반되면 자가 연고 사용을 멈추고 가까운 응급실이나 피부과 전문의를 방문해 주세요.
+          </p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "0.4rem", fontSize: "0.72rem" }}>
+            <div style={{ background: "#ffffff", border: "1px solid #fecaca", borderRadius: "8px", padding: "0.32rem 0.55rem", color: "#991b1b" }}>
+              <strong>1. 도포 즉시 중단</strong> <span style={{ color: "#7f1d1d" }}>· 스테로이드·자극 연고 중단</span>
+            </div>
+            <div style={{ background: "#ffffff", border: "1px solid #fecaca", borderRadius: "8px", padding: "0.32rem 0.55rem", color: "#991b1b" }}>
+              <strong>2. 환부 보호 유지</strong> <span style={{ color: "#7f1d1d" }}>· 수포 터뜨리지 않고 거즈 보호</span>
+            </div>
+            <div style={{ background: "#ffffff", border: "1px solid #fecaca", borderRadius: "8px", padding: "0.32rem 0.55rem", color: "#991b1b" }}>
+              <strong>3. 복약 내역 지참</strong> <span style={{ color: "#7f1d1d" }}>· 사용 중인 연고·처방전 지참</span>
+            </div>
           </div>
         </div>
-      </div>
       )}
+
 
       <div className="card m-sec-guide" style={{ padding: "1.35rem", wordBreak: "keep-all" }}>
         {/* 상단 통합 상태 · 탭 전환 바 */}
@@ -624,77 +692,92 @@ export default function MainWelcomePanel({
 
         {guideTab === "workflow" ? (
           <>
-            {/* 1. 상단 히어로 배너 */}
-            <div
-              style={{
-                background: "linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%)",
-                border: "1px solid #dbeafe",
-                borderRadius: "14px",
-                padding: "1.4rem 1.25rem",
-                marginBottom: "0.95rem",
-                wordBreak: "keep-all",
-                textAlign: "center",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "center",
-                  gap: "0.35rem",
-                  flexWrap: "wrap",
-                  marginBottom: "0.6rem",
-                }}
-              >
-                <span
-                  style={{
-                    fontSize: "0.7rem",
-                    fontWeight: 700,
-                    color: "#1e40af",
-                    background: "#ffffff",
-                    border: "1px solid #bfdbfe",
-                    padding: "0.14rem 0.55rem",
-                    borderRadius: "999px",
-                  }}
-                >
-                  AI 병변 부위 시각화 (Grad-CAM)
-                </span>
-                <span
-                  style={{
-                    fontSize: "0.7rem",
-                    fontWeight: 700,
-                    color: "#0f766e",
-                    background: "#ffffff",
-                    border: "1px solid #99f6e4",
-                    padding: "0.14rem 0.55rem",
-                    borderRadius: "999px",
-                  }}
-                >
-                  식약처 의약품 안전 검증 · 연고 적정량
-                </span>
+                        {/* 1. 상단 히어로 배너 */}
+            <div className="mg-hero-banner">
+              <div className="mg-hero-grid">
+                <div className="mg-hero-left">
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: "0.38rem",
+                      flexWrap: "wrap",
+                      marginBottom: "0.7rem",
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: "0.7rem",
+                        fontWeight: 700,
+                        color: "#7dd3fc",
+                        background: "rgba(255, 255, 255, 0.12)",
+                        border: "1px solid rgba(125, 211, 252, 0.35)",
+                        padding: "0.16rem 0.58rem",
+                        borderRadius: "999px",
+                      }}
+                    >
+                      AI 병변 시각화 (Grad-CAM)
+                    </span>
+                    <span
+                      style={{
+                        fontSize: "0.7rem",
+                        fontWeight: 700,
+                        color: "#5eead4",
+                        background: "rgba(255, 255, 255, 0.12)",
+                        border: "1px solid rgba(94, 234, 212, 0.35)",
+                        padding: "0.16rem 0.58rem",
+                        borderRadius: "999px",
+                      }}
+                    >
+                      식약처 DUR 검증 · FTU 정량
+                    </span>
+                  </div>
+
+                  <h2
+                    style={{
+                      margin: "0 0 0.55rem 0",
+                      fontSize: "1.32rem",
+                      fontWeight: 800,
+                      color: "#ffffff",
+                      lineHeight: 1.38,
+                      letterSpacing: "-0.02em",
+                    }}
+                  >
+                    병변 사진 한 장으로{" "}
+                    <span style={{ color: "#5eead4" }}>AI 피부 스크리닝</span>부터
+                    <br />
+                    안전한 복약 가이드까지
+                  </h2>
+
+                  <p
+                    style={{
+                      margin: "0 0 1.05rem 0",
+                      fontSize: "0.84rem",
+                      color: "rgba(226, 232, 240, 0.92)",
+                      lineHeight: 1.58,
+                    }}
+                  >
+                    환부 이미지와 증상·보유 약물을 입력하면 AI 근거 시각화와 부위별 금기 약물 검증, 적정 연고 도포량을 한 번에 안내합니다.
+                  </p>
+
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.65rem", flexWrap: "wrap" }}>
+                    <button type="button" className="mg-hero-cta" onClick={handleQuickUpload}>
+                      <span>📸 병변 사진 바로 올리기</span>
+                    </button>
+                    <span style={{ fontSize: "0.73rem", color: "rgba(203, 213, 225, 0.88)" }}>
+                      사진 없이 문진만으로도 즉시 체험
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mg-hero-visual">
+                  <img
+                    src="/hero-mediguide.png"
+                    alt="MediGuide AI 피부 스크리닝 및 복약 안전 그래픽"
+                  />
+                </div>
               </div>
-
-              <h2 style={{ margin: "0 auto 0.45rem auto", fontSize: "1.22rem", color: "#0f172a", lineHeight: 1.38 }}>
-                병변 사진 한 장으로 AI 피부 스크리닝부터 안전한 복약 가이드까지
-              </h2>
-              <p
-                style={{
-                  margin: "0 auto 1rem auto",
-                  maxWidth: "560px",
-                  fontSize: "0.85rem",
-                  color: "#475569",
-                  lineHeight: 1.55,
-                }}
-              >
-                환부 이미지와 증상·보유 약물을 입력하면 AI 근거 시각화와 부위별 금기 약물 검증, 적정 연고 도포량을 한 번에 안내합니다.
-              </p>
-
-              <button type="button" className="mg-hero-cta" style={{ margin: "0 auto" }} onClick={handleQuickUpload}>
-                <span>📸 병변 사진 바로 올리기</span>
-              </button>
             </div>
+
 
             {/* 2. 가로형 압축 스텝 바 */}
             <div
