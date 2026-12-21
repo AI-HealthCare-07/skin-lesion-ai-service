@@ -323,11 +323,11 @@ export default function MedicationGuideCard({
 
   const ftuToneStyle =
     medContext.tone === "danger"
-      ? { background: "#fef2f2", border: "1px solid #fecaca", color: "#991b1b" }
+      ? { background: "linear-gradient(135deg, #fff5f5 0%, #fef2f2 100%)", border: "1px solid #fecaca", color: "#991b1b" }
       : medContext.tone === "warn"
-        ? { background: "#fffbeb", border: "1px solid #fde68a", color: "#78350f" }
+        ? { background: "linear-gradient(135deg, #fffbeb 0%, #fefce8 100%)", border: "1px solid #fde68a", color: "#78350f" }
         : medContext.tone === "success"
-          ? { background: "#f0fdf4", border: "1px solid #bbf7d0", color: "#14532d" }
+          ? { background: "linear-gradient(135deg, #f0fdf4 0%, #f0fdfa 100%)", border: "1px solid #99f6e4", color: "#115e59" }
           : {};
 
   const getContextualDrugTip = (drugName, ingredientText, badgeText) => {
@@ -363,18 +363,18 @@ export default function MedicationGuideCard({
   const ftuGuide = report?.guide?.ftu_dosage_guide || {};
   const grams = ftuGuide.estimated_grams ?? ftuGuide.recommended_grams;
 
-    return (
-    <div className="card">
+  return (
+    <div className="card" style={{ wordBreak: "keep-all" }}>
       <style>{`
         .mg-ftu-card {
-          background: linear-gradient(135deg, #eff6ff 0%, #f0fdfa 100%);
+          background: linear-gradient(135deg, #f8fbff 0%, #f0fdfa 100%);
           border: 1px solid #99f6e4;
           border-left: 4px solid #0f766e;
-          color: #134e4a;
-          padding: 1rem 1.1rem;
+          color: #115e59;
+          padding: 1rem 1.12rem;
           border-radius: 13px;
           font-size: 0.9rem;
-          line-height: 1.5;
+          line-height: 1.52;
           word-break: keep-all;
         }
         .mg-ftu-card.tone-danger {
@@ -384,7 +384,7 @@ export default function MedicationGuideCard({
           border-left-color: #d97706 !important;
         }
         .mg-ftu-card.tone-success {
-          border-left-color: #16a34a !important;
+          border-left-color: #0f766e !important;
         }
         .mg-med-card {
           background: #ffffff;
@@ -392,7 +392,7 @@ export default function MedicationGuideCard({
           border-top: 3px solid #0f766e;
           border-radius: 13px;
           margin: 0;
-          padding: 1rem 1.08rem;
+          padding: 1rem 1.1rem;
           box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
           transition: transform 0.16s ease, box-shadow 0.18s ease, border-color 0.16s ease;
           word-break: keep-all;
@@ -402,51 +402,54 @@ export default function MedicationGuideCard({
         }
         .mg-med-card:hover {
           transform: translateY(-2px);
-          border-color: #93c5fd;
-          box-shadow: 0 10px 22px rgba(15, 23, 42, 0.075);
+          border-color: #5eead4;
+          box-shadow: 0 10px 22px rgba(15, 118, 110, 0.09);
         }
         .mg-sched-mini-btn {
           border: 1px solid #99f6e4;
           background: #f0fdfa;
           color: #0f766e;
           border-radius: 8px;
-          padding: 0.25rem 0.6rem;
+          padding: 0.26rem 0.62rem;
           font-size: 0.73rem;
           font-weight: 700;
           cursor: pointer;
-          transition: all 0.14s ease;
+          transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
           white-space: nowrap;
         }
         .mg-sched-mini-btn:hover {
           background: #ccfbf1;
+          border-color: #5eead4;
           transform: translateY(-1px);
         }
         .mg-sched-mini-btn.registered {
-          border-color: #86efac;
-          background: #f0fdf4;
-          color: #15803d;
+          border-color: #5eead4;
+          background: #ccfbf1;
+          color: #115e59;
         }
         .mg-next-zone-btn {
           border: none;
           background: linear-gradient(135deg, #0d6efd 0%, #0f766e 100%);
           color: #ffffff;
           border-radius: 10px;
-          padding: 0.5rem 0.98rem;
-          font-size: 0.8rem;
+          padding: 0.52rem 1.02rem;
+          font-size: 0.81rem;
           font-weight: 700;
           cursor: pointer;
-          box-shadow: 0 4px 12px rgba(13, 110, 253, 0.22);
+          box-shadow: 0 4px 12px rgba(15, 118, 110, 0.24);
           transition: transform 0.14s ease, filter 0.15s ease, box-shadow 0.16s ease;
         }
         .mg-next-zone-btn:hover {
           transform: translateY(-1.5px);
           filter: brightness(1.06);
-          box-shadow: 0 7px 16px rgba(15, 118, 110, 0.28);
+          box-shadow: 0 7px 16px rgba(15, 118, 110, 0.3);
         }
         @media print {
           .mg-med-card {
             box-shadow: none !important;
             transform: none !important;
+            break-inside: avoid;
+            page-break-inside: avoid;
           }
         }
       `}</style>
@@ -516,7 +519,7 @@ export default function MedicationGuideCard({
               fontWeight: 700,
               padding: "0.16rem 0.58rem",
               borderRadius: "999px",
-              background: "rgba(255,255,255,0.88)",
+              background: "rgba(255,255,255,0.9)",
               border: "1px solid rgba(15,23,42,0.1)",
             }}
           >
@@ -529,12 +532,12 @@ export default function MedicationGuideCard({
       {filteredRefNotices.length > 0 && (
         <div
           style={{
-            marginTop: "0.75rem",
-            padding: "0.72rem 0.95rem",
-            background: "#fef2f2",
+            marginTop: "0.78rem",
+            padding: "0.75rem 0.98rem",
+            background: "linear-gradient(135deg, #fff5f5 0%, #ffffff 100%)",
             border: "1px solid #fecaca",
             borderLeft: "4px solid #dc2626",
-            borderRadius: "10px",
+            borderRadius: "11px",
             fontSize: "0.79rem",
             color: "#991b1b",
             lineHeight: 1.5,
@@ -552,8 +555,8 @@ export default function MedicationGuideCard({
         <div
           style={{
             marginTop: "0.9rem",
-            padding: "1rem 1.1rem",
-            background: "#fffbeb",
+            padding: "1rem 1.12rem",
+            background: "linear-gradient(135deg, #fffbeb 0%, #ffffff 100%)",
             border: "1px solid #fde68a",
             borderLeft: "4px solid #d97706",
             borderRadius: "12px",
@@ -595,7 +598,7 @@ export default function MedicationGuideCard({
                         style={{
                           fontSize: "0.71rem",
                           fontWeight: 700,
-                          padding: "0.16rem 0.52rem",
+                          padding: "0.16rem 0.54rem",
                           borderRadius: "999px",
                           background: isHighPotency ? "#fee2e2" : "#f0fdfa",
                           color: isHighPotency ? "#b91c1c" : "#0f766e",
@@ -618,8 +621,8 @@ export default function MedicationGuideCard({
                   )}
                 </div>
 
-                <div style={{ marginBottom: "0.5rem" }}>
-                  <span style={{ fontSize: "0.73rem", fontWeight: 600, color: "#475569", background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "6px", padding: "0.2rem 0.54rem" }}>
+                <div style={{ marginBottom: "0.52rem" }}>
+                  <span style={{ fontSize: "0.73rem", fontWeight: 600, color: "#475569", background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "7px", padding: "0.22rem 0.56rem", display: "inline-block" }}>
                     성분: {displayIngredient}
                   </span>
                 </div>
@@ -627,14 +630,14 @@ export default function MedicationGuideCard({
                 {contextualTip && (
                   <div
                     style={{
-                      marginBottom: "0.55rem",
-                      padding: "0.42rem 0.62rem",
-                      borderRadius: "8px",
-                      background: "linear-gradient(135deg, #eff6ff 0%, #f0fdfa 100%)",
-                      border: "1px solid #bae6fd",
+                      marginBottom: "0.58rem",
+                      padding: "0.44rem 0.64rem",
+                      borderRadius: "9px",
+                      background: "linear-gradient(135deg, #f8fbff 0%, #f0fdfa 100%)",
+                      border: "1px solid #99f6e4",
                       fontSize: "0.76rem",
                       fontWeight: 700,
-                      color: "#0f4c81",
+                      color: "#115e59",
                       lineHeight: 1.44,
                     }}
                   >
@@ -642,7 +645,7 @@ export default function MedicationGuideCard({
                   </div>
                 )}
 
-                <ul style={{ margin: 0, paddingLeft: "1.05rem", display: "flex", flexDirection: "column", gap: "0.28rem", fontSize: "0.82rem", color: "#334155", lineHeight: 1.52 }}>
+                <ul style={{ margin: 0, paddingLeft: "1.05rem", display: "flex", flexDirection: "column", gap: "0.32rem", fontSize: "0.82rem", color: "#334155", lineHeight: 1.52 }}>
                   {displayLines
                     .filter((line) => {
                       const v = (line.value || "").trim();

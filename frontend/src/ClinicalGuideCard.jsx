@@ -194,7 +194,6 @@ const normalizeSources = (raw, combinedContext, pScore) => {
         .filter(Boolean)
     : [];
 
-  // 선택된 복합 증상에 해당하는 임상 가이드를 모두 보강 (수포 + 진물 동시 선택 시 2건 모두 포함)
   CONTEXT_GUIDE_CARDS.forEach(({ test, card }) => {
     if (test(combinedContext, pScore) && !baseList.some((s) => s.title.includes(card.title.slice(0, 6)))) {
       baseList.push(card);
@@ -220,7 +219,7 @@ export default function ClinicalGuideCard({
   const rawAdviceList = normalizeTextList(lifestyleAdvice);
   const rawQuestionList = normalizeTextList(doctorQuestions);
 
- const combinedContext = `${symptoms} ${primaryDiseaseName}`;
+  const combinedContext = `${symptoms} ${primaryDiseaseName}`;
   const pScore = Number(painScore) || 0;
   const hasHighPain = pScore >= 8;
   const hasBlisterOrBurn = /물집|수포|화상|화끈/.test(combinedContext);
@@ -240,7 +239,6 @@ export default function ClinicalGuideCard({
 
   const sourceList = normalizeSources(ragReferences, combinedContext, pScore);
 
-  // 2x2 그리드 균형 및 급성 증상(물집·진물·고통증) 실시간 반영 수칙
   const adviceList = (() => {
     if (rawAdviceList.length === 0) return [];
 
@@ -270,7 +268,6 @@ export default function ClinicalGuideCard({
     return [...rawAdviceList, partTip];
   })();
 
-  // 보유 약물 및 급성 증상 충돌 여부에 따른 동적 진료 질문 보정
   const questionList = (() => {
     if (rawQuestionList.length === 0) return [];
 
@@ -314,7 +311,6 @@ export default function ClinicalGuideCard({
     ];
   })();
 
-  // 증상별 맞춤형 하단 집중 관찰 · 응급 주의 배너 데이터
   const cautionBannerConfig = (() => {
     if (clinicalContextKey === "BLISTER_AND_OOZING") {
       return {
@@ -437,12 +433,33 @@ export default function ClinicalGuideCard({
 
   if (!hasPersonalizedGuide) {
     return (
-      <div className="card" style={{ padding: "1.4rem 1.6rem", marginTop: "1.1rem" }}>
+      <div className="card" style={{ padding: "1.4rem 1.6rem", marginTop: "1.1rem", wordBreak: "keep-all" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem", flexWrap: "wrap", gap: "0.4rem" }}>
-          <strong style={{ fontSize: "0.96rem", color: "#0f172a" }}>
-            🩺 AI 스크리닝 주요 분석 범위 (5대 피부 질환)
-          </strong>
-          <span style={{ fontSize: "0.74rem", fontWeight: 700, color: "#0a4296", background: "#eff6ff", padding: "0.2rem 0.6rem", borderRadius: "999px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
+            <span
+              style={{
+                width: "4px",
+                height: "16px",
+                borderRadius: "999px",
+                background: "linear-gradient(180deg, #0d6efd 0%, #0f766e 100%)",
+                display: "inline-block",
+              }}
+            />
+            <strong style={{ fontSize: "0.96rem", color: "#0f172a" }}>
+              🩺 AI 스크리닝 주요 분석 범위 (5대 피부 질환)
+            </strong>
+          </div>
+          <span
+            style={{
+              fontSize: "0.74rem",
+              fontWeight: 700,
+              color: "#0f766e",
+              background: "#f0fdfa",
+              border: "1px solid #99f6e4",
+              padding: "0.2rem 0.6rem",
+              borderRadius: "999px",
+            }}
+          >
             ResNet50 멀티모달 분류
           </span>
         </div>
@@ -452,25 +469,40 @@ export default function ClinicalGuideCard({
             <div
               key={item.name}
               style={{
-                background: "#f8fafc",
+                background: "#ffffff",
                 border: "1px solid #e2e8f0",
+                borderTop: "3px solid #0f766e",
                 borderRadius: "10px",
-                padding: "0.7rem 0.85rem",
+                padding: "0.72rem 0.85rem",
+                boxShadow: "0 2px 6px rgba(15, 23, 42, 0.025)",
               }}
             >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.2rem" }}>
-                <strong style={{ fontSize: "0.84rem", color: "#1e293b" }}>{item.name}</strong>
-                <span style={{ fontSize: "0.68rem", color: "#0d6efd", fontWeight: 700 }}>{item.tag}</span>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.24rem" }}>
+                <strong style={{ fontSize: "0.84rem", color: "#0f172a" }}>{item.name}</strong>
+                <span
+                  style={{
+                    fontSize: "0.67rem",
+                    color: "#0f766e",
+                    background: "#f0fdfa",
+                    border: "1px solid #99f6e4",
+                    borderRadius: "999px",
+                    padding: "0.06rem 0.42rem",
+                    fontWeight: 700,
+                  }}
+                >
+                  {item.tag}
+                </span>
               </div>
-              <div style={{ fontSize: "0.76rem", color: "#64748b", lineHeight: 1.4 }}>{item.desc}</div>
+              <div style={{ fontSize: "0.76rem", color: "#64748b", lineHeight: 1.42 }}>{item.desc}</div>
             </div>
           ))}
         </div>
 
         <div
           style={{
-            background: "#fef2f2",
+            background: "linear-gradient(135deg, #fff5f5 0%, #ffffff 100%)",
             border: "1px solid #fecaca",
+            borderLeft: "4px solid #dc2626",
             borderRadius: "10px",
             padding: "0.75rem 0.95rem",
             fontSize: "0.8rem",
@@ -484,7 +516,7 @@ export default function ClinicalGuideCard({
     );
   }
 
-   const isDangerTone = cautionBannerConfig.tone === "danger";
+  const isDangerTone = cautionBannerConfig.tone === "danger";
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "1rem", wordBreak: "keep-all" }}>
@@ -497,8 +529,8 @@ export default function ClinicalGuideCard({
           gap: 0.65rem;
         }
         .mg-clinic-section {
-          background: #f8fafc;
-          border: 1px solid #e2e8f0;
+          background: linear-gradient(135deg, #f8fbff 0%, #f0fdfa 100%);
+          border: 1px solid #ccfbf1;
           border-radius: 14px;
           padding: 1.05rem 1.15rem;
         }
@@ -518,11 +550,11 @@ export default function ClinicalGuideCard({
         }
         .mg-advice-card:hover {
           transform: translateY(-1.5px);
-          border-color: #99f6e4;
-          box-shadow: 0 8px 18px rgba(15, 23, 42, 0.065);
+          border-color: #5eead4;
+          box-shadow: 0 8px 18px rgba(15, 118, 110, 0.09);
         }
         .mg-question-box {
-          background: linear-gradient(135deg, #eff6ff 0%, #f0fdfa 100%);
+          background: linear-gradient(135deg, #f8fbff 0%, #f0fdfa 100%);
           border: 1px solid #99f6e4;
           border-left: 4px solid #0f766e;
           border-radius: 14px;
@@ -530,9 +562,9 @@ export default function ClinicalGuideCard({
         }
         .mg-question-row {
           background: #ffffff;
-          border: 1px solid #dbeafe;
+          border: 1px solid #ccfbf1;
           border-radius: 10px;
-          padding: 0.65rem 0.82rem;
+          padding: 0.68rem 0.84rem;
           display: flex;
           justify-content: space-between;
           align-items: center;
@@ -544,7 +576,7 @@ export default function ClinicalGuideCard({
         .mg-question-row:hover {
           transform: translateY(-1px);
           border-color: #5eead4;
-          box-shadow: 0 6px 14px rgba(15, 118, 110, 0.08);
+          box-shadow: 0 6px 14px rgba(15, 118, 110, 0.09);
         }
         .mg-copy-q-btn {
           border: 1px solid #99f6e4;
@@ -556,7 +588,7 @@ export default function ClinicalGuideCard({
           font-weight: 700;
           cursor: pointer;
           white-space: nowrap;
-          transition: all 0.14s ease;
+          transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
         }
         .mg-copy-q-btn:hover {
           background: #f0fdfa;
@@ -564,9 +596,9 @@ export default function ClinicalGuideCard({
           transform: translateY(-1px);
         }
         .mg-copy-q-btn.copied {
-          border-color: #86efac;
-          background: #f0fdf4;
-          color: #15803d;
+          border-color: #5eead4;
+          background: #ccfbf1;
+          color: #115e59;
         }
         .mg-ask-ai-btn {
           flex-shrink: 0;
@@ -574,24 +606,42 @@ export default function ClinicalGuideCard({
           background: linear-gradient(135deg, #0d6efd 0%, #0f766e 100%);
           color: #ffffff;
           border-radius: 8px;
-          padding: 0.32rem 0.68rem;
+          padding: 0.34rem 0.7rem;
           font-size: 0.73rem;
           font-weight: 700;
           cursor: pointer;
           white-space: nowrap;
-          box-shadow: 0 3px 9px rgba(13, 110, 253, 0.2);
-          transition: transform 0.14s ease, filter 0.15s ease;
+          box-shadow: 0 3px 9px rgba(15, 118, 110, 0.24);
+          transition: transform 0.14s ease, filter 0.15s ease, box-shadow 0.15s ease;
         }
         .mg-ask-ai-btn:hover {
           transform: translateY(-1px);
           filter: brightness(1.06);
+          box-shadow: 0 5px 13px rgba(15, 118, 110, 0.3);
+        }
+        .mg-source-details {
+          background: linear-gradient(135deg, #f8fbff 0%, #f0fdfa 100%);
+          border: 1px solid #ccfbf1;
+          border-radius: 14px;
+          padding: 0.95rem 1.1rem;
+        }
+        .mg-source-summary {
+          cursor: pointer;
+          font-size: 0.88rem;
+          font-weight: 800;
+          color: #0f172a;
+          user-select: none;
+          transition: color 0.14s ease;
+        }
+        .mg-source-summary:hover {
+          color: #0f766e;
         }
         .mg-source-card {
           background: #ffffff;
           border: 1px solid #e2e8f0;
           border-top: 3px solid #0f766e;
           border-radius: 11px;
-          padding: 0.78rem 0.9rem;
+          padding: 0.8rem 0.92rem;
           display: flex;
           flex-direction: column;
           justify-content: space-between;
@@ -601,8 +651,8 @@ export default function ClinicalGuideCard({
         }
         .mg-source-card:hover {
           transform: translateY(-1.5px);
-          border-color: #93c5fd;
-          box-shadow: 0 8px 18px rgba(15, 23, 42, 0.065);
+          border-color: #5eead4;
+          box-shadow: 0 8px 18px rgba(15, 118, 110, 0.09);
         }
         .mg-source-link {
           align-self: flex-start;
@@ -610,14 +660,27 @@ export default function ClinicalGuideCard({
           font-weight: 700;
           color: #0f766e;
           background: #f0fdfa;
-          border: 1px solid #ccfbf1;
-          border-radius: 6px;
-          padding: 0.18rem 0.5rem;
+          border: 1px solid #99f6e4;
+          border-radius: 7px;
+          padding: 0.2rem 0.54rem;
           text-decoration: none;
-          transition: background-color 0.14s ease;
+          transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
         }
         .mg-source-link:hover {
+          transform: translateY(-1px);
           background: #ccfbf1;
+          border-color: #5eead4;
+        }
+        .mg-caution-item {
+          background: #ffffff;
+          border-radius: 9px;
+          padding: 0.58rem 0.76rem;
+          box-shadow: 0 2px 6px rgba(15, 23, 42, 0.025);
+          transition: transform 0.14s ease, box-shadow 0.15s ease;
+        }
+        .mg-caution-item:hover {
+          transform: translateY(-1px);
+          box-shadow: 0 5px 12px rgba(15, 23, 42, 0.06);
         }
         @media (max-width: 640px) {
           .mg-advice-grid,
@@ -629,7 +692,8 @@ export default function ClinicalGuideCard({
         @media print {
           .mg-advice-card,
           .mg-question-row,
-          .mg-source-card {
+          .mg-source-card,
+          .mg-caution-item {
             box-shadow: none !important;
             transform: none !important;
           }
@@ -639,16 +703,29 @@ export default function ClinicalGuideCard({
       {/* 1. 맞춤형 일상 피부·생활 관리 수칙 (2x2 균형 배치) */}
       {adviceList.length > 0 && (
         <div className="mg-clinic-section">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.4rem", marginBottom: "0.72rem" }}>
-            <strong style={{ fontSize: "0.94rem", color: "#0f172a" }}>
-              🌿 맞춤형 일상 피부 · 생활 관리 수칙
-            </strong>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.4rem", marginBottom: "0.75rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
+              <span
+                style={{
+                  width: "4px",
+                  height: "16px",
+                  borderRadius: "999px",
+                  background: hasAcuteSymptom
+                    ? "linear-gradient(180deg, #ef4444 0%, #b91c1c 100%)"
+                    : "linear-gradient(180deg, #0d6efd 0%, #0f766e 100%)",
+                  display: "inline-block",
+                }}
+              />
+              <strong style={{ fontSize: "0.94rem", color: "#0f172a" }}>
+                🌿 맞춤형 일상 피부 · 생활 관리 수칙
+              </strong>
+            </div>
             <span
               style={{
                 fontSize: "0.72rem",
                 fontWeight: 700,
                 color: hasAcuteSymptom ? "#b91c1c" : "#0f766e",
-                background: hasAcuteSymptom ? "#fee2e2" : "#f0fdfa",
+                background: hasAcuteSymptom ? "#fee2e2" : "#ffffff",
                 border: hasAcuteSymptom ? "1px solid #fecaca" : "1px solid #99f6e4",
                 borderRadius: "999px",
                 padding: "0.18rem 0.6rem",
@@ -718,9 +795,20 @@ export default function ClinicalGuideCard({
         <div className="mg-question-box">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.45rem", marginBottom: "0.75rem" }}>
             <div>
-              <strong style={{ fontSize: "0.95rem", color: "#0b3b60", display: "block" }}>
-                🩺 병원 진료 시 의사에게 물어볼 핵심 질문
-              </strong>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", marginBottom: "0.18rem" }}>
+                <span
+                  style={{
+                    width: "4px",
+                    height: "16px",
+                    borderRadius: "999px",
+                    background: "linear-gradient(180deg, #0d6efd 0%, #0f766e 100%)",
+                    display: "inline-block",
+                  }}
+                />
+                <strong style={{ fontSize: "0.95rem", color: "#0f172a" }}>
+                  🩺 병원 진료 시 의사에게 물어볼 핵심 질문
+                </strong>
+              </div>
               <span style={{ fontSize: "0.76rem", color: "#475569" }}>
                 진료 전 메모장에 복사하거나, 우측 버튼으로 AI 복약 상담에게 먼저 질문해 보세요.
               </span>
@@ -774,28 +862,12 @@ export default function ClinicalGuideCard({
 
       {/* 3. 의학적 근거 및 증상·약물 맞춤 출처 (2열 그리드 + 요약·백과 링크) */}
       {sourceList.length > 0 && (
-        <details
-          open
-          style={{
-            background: "#f8fafc",
-            border: "1px solid #e2e8f0",
-            borderRadius: "14px",
-            padding: "0.95rem 1.1rem",
-          }}
-        >
-          <summary
-            style={{
-              cursor: "pointer",
-              fontSize: "0.88rem",
-              fontWeight: 800,
-              color: "#0f172a",
-              userSelect: "none",
-            }}
-          >
+        <details open className="mg-source-details">
+          <summary className="mg-source-summary">
             📚 의학적 근거 및 증상·식약처 가이드 출처 ({sourceList.length}건)
           </summary>
 
-          <div className="mg-source-grid" style={{ marginTop: "0.75rem" }}>
+          <div className="mg-source-grid" style={{ marginTop: "0.78rem" }}>
             {sourceList.map((src, idx) => (
               <div key={idx} className="mg-source-card">
                 <div>
@@ -875,12 +947,9 @@ export default function ClinicalGuideCard({
           {cautionBannerConfig.items.map((item) => (
             <div
               key={item.label}
+              className="mg-caution-item"
               style={{
-                background: "#ffffff",
                 border: isDangerTone ? "1px solid #fecaca" : "1px solid #fde68a",
-                borderRadius: "9px",
-                padding: "0.58rem 0.76rem",
-                boxShadow: "0 2px 6px rgba(15, 23, 42, 0.025)",
               }}
             >
               <strong style={{ fontSize: "0.8rem", color: isDangerTone ? "#991b1b" : "#78350f", display: "block", marginBottom: "0.14rem" }}>

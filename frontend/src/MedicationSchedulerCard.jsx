@@ -32,6 +32,27 @@ const SCHEDULER_TIME_OPTIONS = [
   { value: "23:00", label: "23:00 · 야간" },
 ];
 
+const SCHEDULER_PRESETS = [
+  {
+    label: "🌅 아침 보습·도포 (08:00)",
+    drug: "리도멕스크림0.15%",
+    time: "08:00",
+    note: "세안 후 3분 내 보습 → 15분 뒤 얇게 도포",
+  },
+  {
+    label: "🌙 취침 전 도포 (21:00)",
+    drug: "프로토픽연고0.1%",
+    time: "21:00",
+    note: "취침 전 환부에만 얇게 도포 (자외선 주의)",
+  },
+  {
+    label: "💊 항히스타민 복용 (22:00)",
+    drug: "지르텍정10mg",
+    time: "22:00",
+    note: "야간 가려움 완화 · 1일 1회 1정 물과 복용",
+  },
+];
+
 export default function MedicationSchedulerCard({
   schedules,
   activeScheduleCount,
@@ -43,16 +64,43 @@ export default function MedicationSchedulerCard({
   onTestAlert,
 }) {
   const [newAlarmDrug, setNewAlarmDrug] = useState("리도멕스크림0.15%");
+  const [isCustomDrug, setIsCustomDrug] = useState(false);
   const [newAlarmNote, setNewAlarmNote] = useState("보습제 15분 후 환부에 2.5 FTU 도포");
   const [newAlarmTime, setNewAlarmTime] = useState("21:00");
+  const [justAdded, setJustAdded] = useState(false);
+  const [notifPermission, setNotifPermission] = useState(() =>
+    typeof window !== "undefined" && "Notification" in window
+      ? Notification.permission
+      : "unsupported"
+  );
+
+  const handleRequestNotifPermission = async () => {
+    if (typeof window === "undefined" || !("Notification" in window)) return;
+    try {
+      const result = await Notification.requestPermission();
+      setNotifPermission(result);
+    } catch (err) {
+      console.error("알림 권한 요청 오류:", err);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const trimmedDrug = newAlarmDrug.trim();
+    if (!trimmedDrug) return;
+
     await onCreateSchedule({
-      drug_name: newAlarmDrug,
+      drug_name: trimmedDrug,
       alarm_time: newAlarmTime,
-      dosage_note: newAlarmNote,
+      dosage_note: newAlarmNote.trim() || "권장 정량 도포·복용",
     });
+
+    if (typeof window !== "undefined" && "Notification" in window) {
+      setNotifPermission(Notification.permission);
+    }
+
+    setJustAdded(true);
+    window.setTimeout(() => setJustAdded(false), 1600);
   };
 
   return (
@@ -75,17 +123,31 @@ export default function MedicationSchedulerCard({
           border-radius: 999px;
           padding: 0.2rem 0.62rem;
           white-space: nowrap;
-          transition: background-color 0.14s ease, transform 0.12s ease;
+          transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
         }
         .mg-sched-header:hover .mg-sched-toggle-pill {
           background: #ccfbf1;
+          border-color: #5eead4;
           transform: translateY(-1px);
+        }
+        .mg-sched-preset-chip {
+          border-radius: 999px;
+          padding: 0.24rem 0.58rem;
+          font-size: 0.7rem;
+          font-weight: 700;
+          cursor: pointer;
+          transition: transform 0.13s ease, background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+        }
+        .mg-sched-preset-chip:hover {
+          transform: translateY(-1px);
+          border-color: #0f766e !important;
+          box-shadow: 0 3px 8px rgba(15, 118, 110, 0.12);
         }
         .mg-sched-form-box {
           background: linear-gradient(135deg, #f8fbff 0%, #f0fdfa 100%);
           border: 1px solid #ccfbf1;
           border-radius: 12px;
-          padding: 0.75rem;
+          padding: 0.78rem;
           margin-bottom: 0.85rem;
         }
         .mg-sched-form-box .form-control {
@@ -94,10 +156,36 @@ export default function MedicationSchedulerCard({
           line-height: 1.3;
           height: 36px;
           box-sizing: border-box;
+          border: 1px solid #cbd5e1;
+          border-radius: 9px;
+          background: #ffffff;
+          transition: border-color 0.16s ease, box-shadow 0.18s ease;
+        }
+        .mg-sched-form-box .form-control:hover {
+          border-color: #5eead4;
+        }
+        .mg-sched-form-box .form-control:focus {
+          outline: none !important;
+          border-color: #0f766e !important;
+          box-shadow: 0 0 0 3.5px rgba(15, 118, 110, 0.16) !important;
         }
         .mg-sched-form-box input.form-control {
           height: auto;
           padding: 0.48rem 0.65rem;
+        }
+        .mg-sched-mode-btn {
+          border: none;
+          background: none;
+          padding: 0;
+          font-size: 0.68rem;
+          font-weight: 700;
+          color: #0f766e;
+          cursor: pointer;
+          text-decoration: underline;
+          text-underline-offset: 2px;
+        }
+        .mg-sched-mode-btn:hover {
+          color: #115e59;
         }
         .mg-sched-test-btn {
           border: 1px solid #99f6e4;
@@ -105,10 +193,10 @@ export default function MedicationSchedulerCard({
           color: #0f766e;
           border-radius: 8px;
           padding: 0.24rem 0.6rem;
-          font-size: 0.73rem;
+          font-size: 0.72rem;
           font-weight: 700;
           cursor: pointer;
-          transition: all 0.14s ease;
+          transition: transform 0.13s ease, background-color 0.14s ease, border-color 0.14s ease;
         }
         .mg-sched-test-btn:hover {
           background: #f0fdfa;
@@ -119,19 +207,19 @@ export default function MedicationSchedulerCard({
           width: 100%;
           border: none;
           border-radius: 10px;
-          padding: 0.54rem 0.8rem;
+          padding: 0.56rem 0.8rem;
           background: linear-gradient(135deg, #0d6efd 0%, #0f766e 100%);
           color: #ffffff;
           font-size: 0.8rem;
           font-weight: 700;
           cursor: pointer;
-          box-shadow: 0 4px 12px rgba(13, 110, 253, 0.2);
+          box-shadow: 0 4px 12px rgba(15, 118, 110, 0.22);
           transition: transform 0.14s ease, filter 0.15s ease, box-shadow 0.16s ease;
         }
         .mg-sched-submit-btn:hover {
           transform: translateY(-1px);
           filter: brightness(1.06);
-          box-shadow: 0 7px 16px rgba(15, 118, 110, 0.26);
+          box-shadow: 0 7px 16px rgba(15, 118, 110, 0.28);
         }
         .mg-sched-item {
           background: #ffffff;
@@ -149,13 +237,25 @@ export default function MedicationSchedulerCard({
         }
         .mg-sched-item:hover {
           transform: translateY(-1px);
-          border-color: #99f6e4;
-          box-shadow: 0 6px 14px rgba(15, 23, 42, 0.06);
+          border-color: #5eead4;
+          box-shadow: 0 6px 14px rgba(15, 118, 110, 0.09);
         }
         .mg-sched-item.inactive {
           border-left-color: #cbd5e1;
           background: #f8fafc;
-          opacity: 0.72;
+          opacity: 0.74;
+        }
+        .mg-sched-state-btn {
+          border-radius: 8px;
+          padding: 0.3rem 0.58rem;
+          cursor: pointer;
+          font-weight: 700;
+          font-size: 0.74rem;
+          transition: transform 0.13s ease, filter 0.14s ease;
+        }
+        .mg-sched-state-btn:hover {
+          transform: translateY(-1px);
+          filter: brightness(0.98);
         }
         .mg-sched-del-btn {
           border: 1px solid #fecaca;
@@ -166,9 +266,10 @@ export default function MedicationSchedulerCard({
           cursor: pointer;
           font-size: 0.76rem;
           font-weight: 700;
-          transition: background-color 0.14s ease;
+          transition: transform 0.13s ease, background-color 0.14s ease;
         }
         .mg-sched-del-btn:hover {
+          transform: translateY(-1px);
           background: #fef2f2;
         }
       `}</style>
@@ -210,10 +311,45 @@ export default function MedicationSchedulerCard({
 
       {showScheduler && (
         <div style={{ marginTop: "0.85rem", paddingTop: "0.8rem", borderTop: "1px solid #f1f5f9" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.4rem", marginBottom: "0.55rem" }}>
-            <span style={{ fontSize: "0.74rem", fontWeight: 700, color: "#475569" }}>
-              정시 도포·복용 알림 등록
-            </span>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.4rem", marginBottom: "0.55rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.38rem", flexWrap: "wrap" }}>
+              <span style={{ fontSize: "0.74rem", fontWeight: 700, color: "#475569" }}>
+                정시 도포·복용 알림
+              </span>
+              {notifPermission === "granted" ? (
+                <span
+                  style={{
+                    fontSize: "0.66rem",
+                    fontWeight: 700,
+                    color: "#0f766e",
+                    background: "#f0fdfa",
+                    border: "1px solid #99f6e4",
+                    borderRadius: "999px",
+                    padding: "0.08rem 0.45rem",
+                  }}
+                >
+                  ✓ 브라우저 알림 켜짐
+                </span>
+              ) : notifPermission === "default" ? (
+                <button
+                  type="button"
+                  onClick={handleRequestNotifPermission}
+                  style={{
+                    fontSize: "0.66rem",
+                    fontWeight: 700,
+                    color: "#b45309",
+                    background: "#fffbeb",
+                    border: "1px solid #fde68a",
+                    borderRadius: "999px",
+                    padding: "0.08rem 0.48rem",
+                    cursor: "pointer",
+                  }}
+                >
+                  🔔 알림 권한 허용하기
+                </button>
+              ) : null}
+            </div>
+
             <button
               type="button"
               className="mg-sched-test-btn"
@@ -223,70 +359,82 @@ export default function MedicationSchedulerCard({
             </button>
           </div>
 
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.32rem", marginBottom: "0.55rem" }}>
-            {[
-              {
-                label: "🌅 아침 보습·도포 (08:00)",
-                drug: "리도멕스크림0.15%",
-                time: "08:00",
-                note: "세안 후 3분 내 보습 → 15분 뒤 얇게 도포",
-              },
-              {
-                label: "🌙 취침 전 도포 (21:00)",
-                drug: "프로토픽연고0.1%",
-                time: "21:00",
-                note: "취침 전 환부에만 얇게 도포 (자외선 주의)",
-              },
-              {
-                label: "💊 항히스타민 복용 (22:00)",
-                drug: "지르텍정10mg",
-                time: "22:00",
-                note: "야간 가려움 완화 · 1일 1회 1정 물과 복용",
-              },
-            ].map((preset) => (
-              <button
-                key={preset.label}
-                type="button"
-                onClick={() => {
-                  setNewAlarmDrug(preset.drug);
-                  setNewAlarmTime(preset.time);
-                  setNewAlarmNote(preset.note);
-                }}
-                style={{
-                  border: "1px solid #99f6e4",
-                  background: "#f0fdfa",
-                  color: "#0f766e",
-                  borderRadius: "999px",
-                  padding: "0.22rem 0.56rem",
-                  fontSize: "0.7rem",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                }}
-              >
-                {preset.label}
-              </button>
-            ))}
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.34rem", marginBottom: "0.58rem" }}>
+            {SCHEDULER_PRESETS.map((preset) => {
+              const isPresetActive =
+                newAlarmDrug === preset.drug && newAlarmTime === preset.time;
+              return (
+                <button
+                  key={preset.label}
+                  type="button"
+                  className="mg-sched-preset-chip"
+                  onClick={() => {
+                    setIsCustomDrug(false);
+                    setNewAlarmDrug(preset.drug);
+                    setNewAlarmTime(preset.time);
+                    setNewAlarmNote(preset.note);
+                  }}
+                  style={{
+                    border: isPresetActive ? "1.5px solid #0f766e" : "1px solid #99f6e4",
+                    background: isPresetActive ? "#ccfbf1" : "#f0fdfa",
+                    color: isPresetActive ? "#115e59" : "#0f766e",
+                  }}
+                >
+                  {isPresetActive ? `✓ ${preset.label}` : preset.label}
+                </button>
+              );
+            })}
           </div>
 
-          <form onSubmit={handleSubmit} className="mg-sched-form-box" style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-            <div style={{ display: "grid", gridTemplateColumns: "1.02fr 1.18fr", gap: "0.42rem" }}>
+          <form onSubmit={handleSubmit} className="mg-sched-form-box" style={{ display: "flex", flexDirection: "column", gap: "0.52rem" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1.05fr 1.15fr", gap: "0.42rem" }}>
               <div style={{ minWidth: 0 }}>
-                <label style={{ display: "block", fontSize: "0.7rem", fontWeight: 700, color: "#475569", marginBottom: "0.22rem" }}>
-                  약품명 선택
-                </label>
-                <select
-                  className="form-control"
-                  value={newAlarmDrug}
-                  onChange={(e) => setNewAlarmDrug(e.target.value)}
-                  required
-                >
-                  {SCHEDULER_DRUG_OPTIONS.map((drug) => (
-                    <option key={drug} value={drug}>
-                      {drug}
-                    </option>
-                  ))}
-                </select>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.22rem" }}>
+                  <label style={{ fontSize: "0.7rem", fontWeight: 700, color: "#475569" }}>
+                    약품명 {isCustomDrug ? "입력" : "선택"}
+                  </label>
+                  <button
+                    type="button"
+                    className="mg-sched-mode-btn"
+                    onClick={() => {
+                      setIsCustomDrug((prev) => {
+                        const next = !prev;
+                        if (!next && !SCHEDULER_DRUG_OPTIONS.includes(newAlarmDrug)) {
+                          setNewAlarmDrug(SCHEDULER_DRUG_OPTIONS[0]);
+                        }
+                        return next;
+                      });
+                    }}
+                  >
+                    {isCustomDrug ? "📋 목록 선택" : "✏️ 직접 입력"}
+                  </button>
+                </div>
+
+                {isCustomDrug ? (
+                  <input
+                    className="form-control"
+                    type="text"
+                    placeholder="예: 비판텐연고"
+                    value={newAlarmDrug}
+                    onChange={(e) => setNewAlarmDrug(e.target.value)}
+                    required
+                  />
+                ) : (
+                  <select
+                    className="form-control"
+                    value={newAlarmDrug}
+                    onChange={(e) => setNewAlarmDrug(e.target.value)}
+                    required
+                  >
+                    {SCHEDULER_DRUG_OPTIONS.map((drug) => (
+                      <option key={drug} value={drug}>
+                        {drug}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
+
               <div style={{ minWidth: 0 }}>
                 <label style={{ display: "block", fontSize: "0.7rem", fontWeight: 700, color: "#475569", marginBottom: "0.22rem" }}>
                   알림 시간 선택
@@ -320,7 +468,7 @@ export default function MedicationSchedulerCard({
             </div>
 
             <button type="submit" className="mg-sched-submit-btn">
-              + 새 복약 알림 등록
+              {justAdded ? "✓ 새 복약 알림이 등록되었습니다" : "+ 새 복약 알림 등록"}
             </button>
           </form>
 
@@ -330,9 +478,9 @@ export default function MedicationSchedulerCard({
                 padding: "0.95rem 0.75rem",
                 textAlign: "center",
                 fontSize: "0.78rem",
-                color: "#64748b",
-                background: "#f8fafc",
-                border: "1px dashed #cbd5e1",
+                color: "#475569",
+                background: "linear-gradient(135deg, #f8fbff 0%, #f0fdfa 100%)",
+                border: "1px dashed #99f6e4",
                 borderRadius: "10px",
               }}
             >
@@ -370,16 +518,12 @@ export default function MedicationSchedulerCard({
                   <div style={{ display: "flex", alignItems: "center", gap: "0.35rem", flexShrink: 0 }}>
                     <button
                       type="button"
+                      className="mg-sched-state-btn"
                       onClick={() => onToggleSchedule(s.schedule_id)}
                       style={{
-                        border: s.is_active ? "1px solid #86efac" : "1px solid #fecaca",
-                        borderRadius: "8px",
-                        padding: "0.3rem 0.58rem",
-                        cursor: "pointer",
-                        fontWeight: 700,
-                        fontSize: "0.74rem",
-                        background: s.is_active ? "#f0fdf4" : "#fef2f2",
-                        color: s.is_active ? "#15803d" : "#b91c1c",
+                        border: s.is_active ? "1px solid #5eead4" : "1px solid #fecaca",
+                        background: s.is_active ? "#f0fdfa" : "#fef2f2",
+                        color: s.is_active ? "#0f766e" : "#b91c1c",
                       }}
                     >
                       {s.is_active ? "🔔 ON" : "🔕 OFF"}

@@ -109,8 +109,8 @@ const SAMPLE_CASES = [
   {
     id: "steroid_duplicate",
     badge: "스테로이드 중복 · 강도 비교",
-    badgeColor: "#1d4ed8",
-    badgeBg: "#dbeafe",
+    badgeColor: "#0f766e",
+    badgeBg: "#ccfbf1",
     title: "팔 습진 + 1·5등급 스테로이드 중복",
     desc: "강도가 다른 외용 스테로이드 2종 동시 입력 시 동일 성분군 중복 경고와 1~7등급 강도 차이를 비교합니다.",
     data: {
@@ -130,8 +130,8 @@ const SAMPLE_CASES = [
 const WORKFLOW_STEPS = [
   {
     num: "1",
-    color: "#0d6efd",
-    bg: "#dbeafe",
+    color: "#0284c7",
+    bg: "#e0f2fe",
     title: "AI 병변 부위 분석",
     sub: "딥러닝 분석 · 의심 부위 하이라이트",
   },
@@ -170,15 +170,15 @@ const DAILY_SKIN_ROUTINES = [
   {
     step: "STEP 1 · 세안 (미온수 32~34°C)",
     badge: "자극 최소화",
-    badgeColor: "#0369a1",
+    badgeColor: "#0284c7",
     badgeBg: "#e0f2fe",
     desc: "뜨거운 물은 피부 지질막을 손상시킵니다. pH 5.5 약산성 클렌저로 1분 이내 부드럽게 세안하고 수건으로 톡톡 두드려 물기를 제거하세요.",
   },
   {
     step: "STEP 2 · 보습 골든타임 (세안 후 3분 이내)",
     badge: "장벽 보호 핵심",
-    badgeColor: "#15803d",
-    badgeBg: "#dcfce7",
+    badgeColor: "#0f766e",
+    badgeBg: "#ccfbf1",
     desc: "수분이 증발하기 전 세라마이드·판테놀 성분의 무향료 보습제를 전신 또는 환부 주변에 충분히 펴 발라 각질층 수분을 잠가줍니다.",
   },
   {
@@ -320,7 +320,7 @@ export default function MainWelcomePanel({
   return (
     <>
       <style>{`
-                .mg-hero-banner {
+        .mg-hero-banner {
           position: relative;
           overflow: hidden;
           background: linear-gradient(135deg, #0b1f3a 0%, #0a3c6b 52%, #0d6b68 100%);
@@ -350,7 +350,7 @@ export default function MainWelcomePanel({
           gap: 1.35rem;
           align-items: center;
         }
-                .mg-hero-visual {
+        .mg-hero-visual {
           width: 100%;
           border-radius: 16px;
           overflow: hidden;
@@ -368,7 +368,6 @@ export default function MainWelcomePanel({
         .mg-hero-banner:hover .mg-hero-visual img {
           transform: scale(1.12);
         }
-
         .mg-hero-cta {
           display: inline-flex;
           align-items: center;
@@ -410,27 +409,40 @@ export default function MainWelcomePanel({
           }
         }
 
+        .mg-subtab-btn {
+          border-radius: 9px;
+          padding: 0.42rem 0.92rem;
+          font-size: 0.8rem;
+          font-weight: 700;
+          cursor: pointer;
+          transition: all 0.15s ease;
+        }
+        .mg-subtab-btn:hover {
+          color: #0f766e !important;
+          transform: translateY(-1px);
+        }
+
         .mg-sample-btn {
           text-align: left;
           background: #ffffff;
-          border: 1.5px solid #dbeafe;
+          border: 1.5px solid #ccfbf1;
           border-radius: 12px;
           padding: 0.92rem 0.95rem 0.85rem 0.95rem;
           cursor: pointer;
           display: flex;
           flex-direction: column;
           justify-content: space-between;
-          transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+          transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.16s ease, background-color 0.15s ease;
           word-break: keep-all;
         }
         .mg-sample-btn:hover {
           transform: translateY(-2px);
-          border-color: #0d6efd;
-          background: #f8fbff;
-          box-shadow: 0 8px 18px rgba(13, 110, 253, 0.12) !important;
+          border-color: #0f766e;
+          background: linear-gradient(180deg, #ffffff 0%, #f0fdfa 100%);
+          box-shadow: 0 8px 20px rgba(15, 118, 110, 0.14) !important;
         }
         .mg-sample-btn:hover .mg-sample-arrow {
-          background: #0d6efd;
+          background: linear-gradient(135deg, #0d6efd 0%, #0f766e 100%);
           color: #ffffff;
         }
         .mg-sample-arrow {
@@ -441,30 +453,123 @@ export default function MainWelcomePanel({
           align-self: flex-start;
           font-size: 0.72rem;
           font-weight: 700;
-          color: #0d6efd;
-          background: #eff6ff;
-          padding: 0.2rem 0.55rem;
+          color: #0f766e;
+          background: #f0fdfa;
+          border: 1px solid #99f6e4;
+          padding: 0.22rem 0.58rem;
           border-radius: 999px;
-          transition: background-color 0.15s ease, color 0.15s ease;
+          transition: background 0.15s ease, color 0.15s ease;
         }
+
+        .mg-topic-chip {
+          border-radius: 999px;
+          padding: 0.28rem 0.68rem;
+          font-size: 0.74rem;
+          font-weight: 700;
+          cursor: pointer;
+          transition: transform 0.14s ease, box-shadow 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+        }
+        .mg-topic-chip:hover {
+          transform: translateY(-1px);
+          border-color: #5eead4 !important;
+          box-shadow: 0 3px 10px rgba(15, 118, 110, 0.12);
+        }
+
+        .mg-welcome-cta-btn {
+          border: 1px solid #99f6e4;
+          background: #f0fdfa;
+          color: #0f766e;
+          border-radius: 9px;
+          padding: 0.36rem 0.78rem;
+          font-size: 0.75rem;
+          font-weight: 700;
+          cursor: pointer;
+          white-space: nowrap;
+          transition: transform 0.14s ease, background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .mg-welcome-cta-btn:hover {
+          transform: translateY(-1.5px);
+          background: linear-gradient(135deg, #0d6efd 0%, #0f766e 100%);
+          color: #ffffff;
+          border-color: transparent;
+          box-shadow: 0 5px 14px rgba(15, 118, 110, 0.22);
+        }
+
         .mg-disease-grid {
           display: grid;
           grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 0.65rem;
+          gap: 0.68rem;
           margin-bottom: 1rem;
         }
+        .mg-disease-card {
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+          border-top: 3px solid #0f766e;
+          border-radius: 12px;
+          padding: 0.88rem 0.95rem;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+          transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.16s ease;
+        }
+        .mg-disease-card:hover {
+          transform: translateY(-2px);
+          border-color: #5eead4;
+          box-shadow: 0 8px 18px rgba(15, 118, 110, 0.11);
+        }
+
         .mg-routine-grid {
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 0.7rem;
+          gap: 0.72rem;
           margin-bottom: 1rem;
         }
+        .mg-routine-card {
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+          border-radius: 12px;
+          padding: 0.92rem 1rem;
+          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+          transition: transform 0.15s ease, box-shadow 0.16s ease, border-color 0.15s ease;
+        }
+        .mg-routine-card:hover {
+          transform: translateY(-2px);
+          border-color: #99f6e4;
+          box-shadow: 0 8px 18px rgba(15, 118, 110, 0.1);
+        }
+
         .mg-factor-grid {
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 0.5rem;
+          gap: 0.52rem;
           font-size: 0.79rem;
         }
+
+        .mg-safety-card {
+          background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+          border: 1px solid #e2e8f0;
+          border-radius: 12px;
+          padding: 0.8rem 0.9rem;
+          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.02);
+          transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.16s ease;
+        }
+        .mg-safety-card:hover {
+          transform: translateY(-2px);
+          border-color: #5eead4;
+          box-shadow: 0 8px 18px rgba(15, 118, 110, 0.1);
+        }
+
+        .mg-faq-card {
+          border-radius: 11px;
+          overflow: hidden;
+          transition: transform 0.14s ease, border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+        }
+        .mg-faq-card:hover {
+          border-color: #5eead4 !important;
+          box-shadow: 0 4px 12px rgba(15, 118, 110, 0.08);
+        }
+
         @media (max-width: 860px) {
           .mg-subtab-group {
             width: 100%;
@@ -493,12 +598,12 @@ export default function MainWelcomePanel({
         }
       `}</style>
 
-           {/* 최상단 응급 · 전문 진료 안내 배너 */}
+      {/* 최상단 응급 · 전문 진료 안내 배너 */}
       {guideTab !== "clinical" && (
         <div
           className="card m-sec-safety"
           style={{
-            padding: "0.78rem 1.15rem",
+            padding: "0.82rem 1.15rem",
             marginBottom: "0.95rem",
             background: "linear-gradient(135deg, #fff5f5 0%, #ffffff 100%)",
             border: "1px solid #fecaca",
@@ -516,7 +621,8 @@ export default function MainWelcomePanel({
                 fontWeight: 700,
                 color: "#b91c1c",
                 background: "#fee2e2",
-                padding: "0.14rem 0.52rem",
+                border: "1px solid #fecaca",
+                padding: "0.14rem 0.54rem",
                 borderRadius: "999px",
               }}
             >
@@ -526,20 +632,19 @@ export default function MainWelcomePanel({
           <p style={{ margin: "0 0 0.48rem 0", fontSize: "0.76rem", color: "#7f1d1d", lineHeight: 1.45 }}>
             고열, 급속히 번지는 물집·피부 벗겨짐, 눈·입술 부종, 호흡곤란이 동반되면 자가 연고 사용을 멈추고 가까운 응급실이나 피부과 전문의를 방문해 주세요.
           </p>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "0.4rem", fontSize: "0.72rem" }}>
-            <div style={{ background: "#ffffff", border: "1px solid #fecaca", borderRadius: "8px", padding: "0.32rem 0.55rem", color: "#991b1b" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "0.42rem", fontSize: "0.72rem" }}>
+            <div style={{ background: "#ffffff", border: "1px solid #fecaca", borderRadius: "8px", padding: "0.34rem 0.58rem", color: "#991b1b" }}>
               <strong>1. 도포 즉시 중단</strong> <span style={{ color: "#7f1d1d" }}>· 스테로이드·자극 연고 중단</span>
             </div>
-            <div style={{ background: "#ffffff", border: "1px solid #fecaca", borderRadius: "8px", padding: "0.32rem 0.55rem", color: "#991b1b" }}>
+            <div style={{ background: "#ffffff", border: "1px solid #fecaca", borderRadius: "8px", padding: "0.34rem 0.58rem", color: "#991b1b" }}>
               <strong>2. 환부 보호 유지</strong> <span style={{ color: "#7f1d1d" }}>· 수포 터뜨리지 않고 거즈 보호</span>
             </div>
-            <div style={{ background: "#ffffff", border: "1px solid #fecaca", borderRadius: "8px", padding: "0.32rem 0.55rem", color: "#991b1b" }}>
+            <div style={{ background: "#ffffff", border: "1px solid #fecaca", borderRadius: "8px", padding: "0.34rem 0.58rem", color: "#991b1b" }}>
               <strong>3. 복약 내역 지참</strong> <span style={{ color: "#7f1d1d" }}>· 사용 중인 연고·처방전 지참</span>
             </div>
           </div>
         </div>
       )}
-
 
       <div className="card m-sec-guide" style={{ padding: "1.35rem", wordBreak: "keep-all" }}>
         {/* 상단 통합 상태 · 탭 전환 바 */}
@@ -567,12 +672,12 @@ export default function MainWelcomePanel({
           >
             <span
               style={{
-                background: "#eff6ff",
-                color: "#0d6efd",
+                background: "#f0fdfa",
+                color: "#0f766e",
                 fontWeight: 800,
                 padding: "0.24rem 0.68rem",
                 borderRadius: "999px",
-                border: "1px solid #bfdbfe",
+                border: "1px solid #99f6e4",
               }}
             >
               ✨ AI 피부 스크리닝 · 복약 도우미
@@ -585,7 +690,7 @@ export default function MainWelcomePanel({
                 gap: "0.4rem",
                 background: "#f8fafc",
                 border: "1px solid #e2e8f0",
-                padding: "0.2rem 0.62rem",
+                padding: "0.2rem 0.64rem",
                 borderRadius: "999px",
                 color: "#334155",
               }}
@@ -596,7 +701,7 @@ export default function MainWelcomePanel({
                 style={{
                   fontVariantNumeric: "tabular-nums",
                   fontWeight: 800,
-                  color: "#0d6efd",
+                  color: "#0f766e",
                 }}
               >
                 🕒 {formattedTime}
@@ -606,10 +711,10 @@ export default function MainWelcomePanel({
             <span
               style={{
                 fontWeight: 700,
-                color: isClinicOpenHours ? "#15803d" : "#b45309",
-                background: isClinicOpenHours ? "#dcfce7" : "#fef3c7",
-                border: isClinicOpenHours ? "1px solid #bbf7d0" : "1px solid #fde68a",
-                padding: "0.22rem 0.62rem",
+                color: isClinicOpenHours ? "#0f766e" : "#b45309",
+                background: isClinicOpenHours ? "#ccfbf1" : "#fef3c7",
+                border: isClinicOpenHours ? "1px solid #5eead4" : "1px solid #fde68a",
+                padding: "0.22rem 0.64rem",
                 borderRadius: "999px",
                 fontSize: "0.72rem",
               }}
@@ -625,64 +730,49 @@ export default function MainWelcomePanel({
               display: "inline-flex",
               justifyContent: "center",
               alignItems: "center",
-              background: "#f1f5f9",
-              border: "1px solid #e2e8f0",
+              background: "linear-gradient(135deg, #f8fbff 0%, #f0fdfa 100%)",
+              border: "1px solid #ccfbf1",
               padding: "0.26rem",
               borderRadius: "12px",
               gap: "0.28rem",
-              boxShadow: "inset 0 1px 2px rgba(15, 23, 42, 0.04)",
+              boxShadow: "inset 0 1px 2px rgba(15, 23, 42, 0.03)",
             }}
           >
             <button
               type="button"
+              className="mg-subtab-btn"
               onClick={() => setGuideTab("workflow")}
               style={{
-                border: guideTab === "workflow" ? "1px solid #dbeafe" : "1px solid transparent",
-                borderRadius: "9px",
-                padding: "0.42rem 0.92rem",
-                fontSize: "0.8rem",
-                fontWeight: 700,
-                cursor: "pointer",
+                border: guideTab === "workflow" ? "1px solid #5eead4" : "1px solid transparent",
                 background: guideTab === "workflow" ? "#ffffff" : "transparent",
-                color: guideTab === "workflow" ? "#0d6efd" : "#64748b",
-                boxShadow: guideTab === "workflow" ? "0 2px 6px rgba(13, 110, 253, 0.1)" : "none",
-                transition: "all 0.15s ease",
+                color: guideTab === "workflow" ? "#0f766e" : "#64748b",
+                boxShadow: guideTab === "workflow" ? "0 2px 8px rgba(15, 118, 110, 0.12)" : "none",
               }}
             >
               🚀 시연 · 이용 가이드
             </button>
             <button
               type="button"
+              className="mg-subtab-btn"
               onClick={() => setGuideTab("clinical")}
               style={{
-                border: guideTab === "clinical" ? "1px solid #dbeafe" : "1px solid transparent",
-                borderRadius: "9px",
-                padding: "0.42rem 0.92rem",
-                fontSize: "0.8rem",
-                fontWeight: 700,
-                cursor: "pointer",
+                border: guideTab === "clinical" ? "1px solid #5eead4" : "1px solid transparent",
                 background: guideTab === "clinical" ? "#ffffff" : "transparent",
-                color: guideTab === "clinical" ? "#0d6efd" : "#64748b",
-                boxShadow: guideTab === "clinical" ? "0 2px 6px rgba(13, 110, 253, 0.1)" : "none",
-                transition: "all 0.15s ease",
+                color: guideTab === "clinical" ? "#0f766e" : "#64748b",
+                boxShadow: guideTab === "clinical" ? "0 2px 8px rgba(15, 118, 110, 0.12)" : "none",
               }}
             >
               🩺 5대 질환 · 응급 기준
             </button>
             <button
               type="button"
+              className="mg-subtab-btn"
               onClick={() => setGuideTab("routine")}
               style={{
-                border: guideTab === "routine" ? "1px solid #dbeafe" : "1px solid transparent",
-                borderRadius: "9px",
-                padding: "0.42rem 0.92rem",
-                fontSize: "0.8rem",
-                fontWeight: 700,
-                cursor: "pointer",
+                border: guideTab === "routine" ? "1px solid #5eead4" : "1px solid transparent",
                 background: guideTab === "routine" ? "#ffffff" : "transparent",
-                color: guideTab === "routine" ? "#0d6efd" : "#64748b",
-                boxShadow: guideTab === "routine" ? "0 2px 6px rgba(13, 110, 253, 0.1)" : "none",
-                transition: "all 0.15s ease",
+                color: guideTab === "routine" ? "#0f766e" : "#64748b",
+                boxShadow: guideTab === "routine" ? "0 2px 8px rgba(15, 118, 110, 0.12)" : "none",
               }}
             >
               🧴 데일리 스킨 루틴
@@ -692,7 +782,7 @@ export default function MainWelcomePanel({
 
         {guideTab === "workflow" ? (
           <>
-                        {/* 1. 상단 히어로 배너 */}
+            {/* 1. 상단 히어로 배너 */}
             <div className="mg-hero-banner">
               <div className="mg-hero-grid">
                 <div className="mg-hero-left">
@@ -778,17 +868,16 @@ export default function MainWelcomePanel({
               </div>
             </div>
 
-
             {/* 2. 가로형 압축 스텝 바 */}
             <div
               style={{
                 display: "grid",
                 gridTemplateColumns: "repeat(auto-fit, minmax(175px, 1fr))",
                 gap: "0.55rem",
-                background: "#f8fafc",
-                border: "1px solid #e2e8f0",
-                borderRadius: "11px",
-                padding: "0.65rem 0.85rem",
+                background: "linear-gradient(135deg, #f8fbff 0%, #f0fdfa 100%)",
+                border: "1px solid #ccfbf1",
+                borderRadius: "12px",
+                padding: "0.7rem 0.88rem",
                 marginBottom: "1.05rem",
               }}
             >
@@ -796,8 +885,8 @@ export default function MainWelcomePanel({
                 <div key={st.num} style={{ display: "flex", alignItems: "center", gap: "0.55rem" }}>
                   <span
                     style={{
-                      width: "22px",
-                      height: "22px",
+                      width: "23px",
+                      height: "23px",
                       borderRadius: "999px",
                       background: st.bg,
                       color: st.color,
@@ -825,7 +914,7 @@ export default function MainWelcomePanel({
 
             {/* 3. 강조된 인터랙티브 1초 빠른 체험 카드 */}
             {onApplySample && (
-              <div style={{ marginBottom: "1rem" }}>
+              <div style={{ marginBottom: "1.05rem" }}>
                 <div
                   style={{
                     display: "flex",
@@ -833,25 +922,36 @@ export default function MainWelcomePanel({
                     alignItems: "center",
                     flexWrap: "wrap",
                     gap: "0.4rem",
-                    marginBottom: "0.5rem",
+                    marginBottom: "0.55rem",
                   }}
                 >
-                  <span style={{ fontSize: "0.85rem", fontWeight: 800, color: "#0f172a" }}>
-                    🧪 1초 빠른 체험 (클릭 시 증상·약물 자동 입력)
-                  </span>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
+                    <span
+                      style={{
+                        width: "4px",
+                        height: "15px",
+                        borderRadius: "999px",
+                        background: "linear-gradient(180deg, #0d6efd 0%, #0f766e 100%)",
+                        display: "inline-block",
+                      }}
+                    />
+                    <span style={{ fontSize: "0.86rem", fontWeight: 800, color: "#0f172a" }}>
+                      🧪 1초 빠른 체험 (클릭 시 증상·약물 자동 입력)
+                    </span>
+                  </div>
                   <span style={{ fontSize: "0.73rem", color: "#64748b" }}>
                     사진 없이도 시연 가능
                   </span>
                 </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(225px, 1fr))", gap: "0.7rem" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(225px, 1fr))", gap: "0.72rem" }}>
                   {SAMPLE_CASES.map((sc) => (
                     <button
                       key={sc.id}
                       type="button"
                       className="mg-sample-btn"
                       style={{
-                        boxShadow: `inset 0 3px 0 0 ${sc.badgeColor}, 0 2px 6px rgba(15, 23, 42, 0.03)`,
+                        boxShadow: `inset 0 3px 0 0 ${sc.badgeColor}, 0 2px 8px rgba(15, 23, 42, 0.03)`,
                       }}
                       onClick={() => onApplySample({ ...sc.data, title: sc.title })}
                     >
@@ -863,17 +963,17 @@ export default function MainWelcomePanel({
                             fontWeight: 700,
                             color: sc.badgeColor,
                             background: sc.badgeBg,
-                            padding: "0.15rem 0.5rem",
+                            padding: "0.16rem 0.52rem",
                             borderRadius: "999px",
-                            marginBottom: "0.35rem",
+                            marginBottom: "0.38rem",
                           }}
                         >
                           {sc.badge}
                         </span>
-                        <div style={{ fontWeight: 700, fontSize: "0.86rem", color: "#0f172a", marginBottom: "0.22rem", lineHeight: 1.35 }}>
+                        <div style={{ fontWeight: 700, fontSize: "0.86rem", color: "#0f172a", marginBottom: "0.24rem", lineHeight: 1.35 }}>
                           {sc.title}
                         </div>
-                        <div style={{ fontSize: "0.76rem", color: "#64748b", lineHeight: 1.4 }}>
+                        <div style={{ fontSize: "0.76rem", color: "#64748b", lineHeight: 1.42 }}>
                           {sc.desc}
                         </div>
                       </div>
@@ -888,39 +988,47 @@ export default function MainWelcomePanel({
             {/* 4. 업그레이드된 주제별 피부 · 복약 핵심 가이드 카드 */}
             <div
               style={{
-                background: "#f8fafc",
-                border: "1px solid #e2e8f0",
-                borderRadius: "12px",
-                padding: "0.95rem 1.05rem",
+                background: "linear-gradient(135deg, #f8fbff 0%, #f0fdfa 100%)",
+                border: "1px solid #ccfbf1",
+                borderRadius: "13px",
+                padding: "1rem 1.08rem",
                 wordBreak: "keep-all",
               }}
             >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.4rem", marginBottom: "0.55rem" }}>
-                <span style={{ fontSize: "0.85rem", fontWeight: 800, color: "#0f172a" }}>
-                  📚 주제별 피부 · 복약 핵심 가이드
-                </span>
-                <span style={{ fontSize: "0.71rem", fontWeight: 700, color: "#0369a1", background: "#e0f2fe", padding: "0.15rem 0.55rem", borderRadius: "999px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.4rem", marginBottom: "0.58rem" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
+                  <span
+                    style={{
+                      width: "4px",
+                      height: "15px",
+                      borderRadius: "999px",
+                      background: "linear-gradient(180deg, #0d6efd 0%, #0f766e 100%)",
+                      display: "inline-block",
+                    }}
+                  />
+                  <span style={{ fontSize: "0.86rem", fontWeight: 800, color: "#0f172a" }}>
+                    📚 주제별 피부 · 복약 핵심 가이드
+                  </span>
+                </div>
+                <span style={{ fontSize: "0.71rem", fontWeight: 700, color: "#0f766e", background: "#ffffff", border: "1px solid #99f6e4", padding: "0.16rem 0.58rem", borderRadius: "999px" }}>
                   {activeHealthTopic.badge}
                 </span>
               </div>
 
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginBottom: "0.68rem" }}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.38rem", marginBottom: "0.72rem" }}>
                 {SKIN_HEALTH_TOPICS.map((topic) => {
                   const active = topic.id === healthTopicId;
                   return (
                     <button
                       key={topic.id}
                       type="button"
+                      className="mg-topic-chip"
                       onClick={() => setHealthTopicId(topic.id)}
                       style={{
-                        border: active ? "1px solid #0d6efd" : "1px solid #cbd5e1",
-                        background: active ? "#0d6efd" : "#ffffff",
+                        border: active ? "1.5px solid #0f766e" : "1px solid #cbd5e1",
+                        background: active ? "linear-gradient(135deg, #0d6efd 0%, #0f766e 100%)" : "#ffffff",
                         color: active ? "#ffffff" : "#475569",
-                        borderRadius: "999px",
-                        padding: "0.25rem 0.65rem",
-                        fontSize: "0.74rem",
-                        fontWeight: 700,
-                        cursor: "pointer",
+                        boxShadow: active ? "0 3px 10px rgba(15, 118, 110, 0.2)" : "none",
                       }}
                     >
                       {topic.label}
@@ -929,20 +1037,20 @@ export default function MainWelcomePanel({
                 })}
               </div>
 
-              <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "0.82rem 0.9rem", fontSize: "0.79rem", lineHeight: 1.5 }}>
+              <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "11px", padding: "0.88rem 0.95rem", fontSize: "0.79rem", lineHeight: 1.5, boxShadow: "0 2px 8px rgba(15, 23, 42, 0.02)" }}>
                 {/* 핵심 수치 · 기준 칩 3종 */}
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginBottom: "0.55rem" }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "0.36rem", marginBottom: "0.58rem" }}>
                   {activeHealthTopic.keyMetrics.map((metric) => (
                     <span
                       key={metric}
                       style={{
                         fontSize: "0.71rem",
                         fontWeight: 700,
-                        color: "#1e3a8a",
-                        background: "#eff6ff",
-                        border: "1px solid #dbeafe",
-                        padding: "0.16rem 0.52rem",
-                        borderRadius: "6px",
+                        color: "#0f766e",
+                        background: "#f0fdfa",
+                        border: "1px solid #99f6e4",
+                        padding: "0.18rem 0.54rem",
+                        borderRadius: "7px",
                       }}
                     >
                       {metric}
@@ -950,32 +1058,23 @@ export default function MainWelcomePanel({
                   ))}
                 </div>
 
-                <p style={{ margin: "0 0 0.6rem 0", color: "#1e293b" }}>{activeHealthTopic.summary}</p>
+                <p style={{ margin: "0 0 0.62rem 0", color: "#1e293b" }}>{activeHealthTopic.summary}</p>
 
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "0.45rem" }}>
-                  <div style={{ color: "#166534", background: "#f0fdf4", border: "1px solid #dcfce7", padding: "0.45rem 0.62rem", borderRadius: "8px" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "0.48rem" }}>
+                  <div style={{ color: "#115e59", background: "#f0fdfa", border: "1px solid #ccfbf1", padding: "0.48rem 0.65rem", borderRadius: "8px" }}>
                     <strong>✅ 권장 수칙:</strong> {activeHealthTopic.actionTip}
                   </div>
-                  <div style={{ color: "#991b1b", background: "#fef2f2", border: "1px solid #fee2e2", padding: "0.45rem 0.62rem", borderRadius: "8px" }}>
+                  <div style={{ color: "#991b1b", background: "#fef2f2", border: "1px solid #fee2e2", padding: "0.48rem 0.65rem", borderRadius: "8px" }}>
                     <strong>⚠️ 주의 사항:</strong> {activeHealthTopic.cautionTip}
                   </div>
                 </div>
 
                 {/* 주제별 원클릭 연동 버튼 */}
-                <div style={{ marginTop: "0.62rem", paddingTop: "0.5rem", borderTop: "1px dashed #e2e8f0", display: "flex", justifyContent: "flex-end" }}>
+                <div style={{ marginTop: "0.65rem", paddingTop: "0.55rem", borderTop: "1px dashed #e2e8f0", display: "flex", justifyContent: "flex-end" }}>
                   <button
                     type="button"
+                    className="mg-welcome-cta-btn"
                     onClick={() => handleTopicCta(activeHealthTopic.ctaType)}
-                    style={{
-                      border: "1px solid #bfdbfe",
-                      background: "#eff6ff",
-                      color: "#0d6efd",
-                      borderRadius: "8px",
-                      padding: "0.32rem 0.72rem",
-                      fontSize: "0.74rem",
-                      fontWeight: 700,
-                      cursor: "pointer",
-                    }}
                   >
                     {activeHealthTopic.ctaLabel}
                   </button>
@@ -987,9 +1086,20 @@ export default function MainWelcomePanel({
           <div style={{ wordBreak: "keep-all" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.95rem" }}>
               <div>
-                <h2 style={{ margin: "0 0 0.32rem 0", fontSize: "1.18rem", color: "#0f172a" }}>
-                  피부 장벽 회복을 위한 4단계 데일리 스킨 루틴
-                </h2>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.48rem", marginBottom: "0.32rem" }}>
+                  <span
+                    style={{
+                      width: "4px",
+                      height: "18px",
+                      borderRadius: "999px",
+                      background: "linear-gradient(180deg, #0d6efd 0%, #0f766e 100%)",
+                      display: "inline-block",
+                    }}
+                  />
+                  <h2 style={{ margin: 0, fontSize: "1.16rem", fontWeight: 800, color: "#0f172a" }}>
+                    피부 장벽 회복을 위한 4단계 데일리 스킨 루틴
+                  </h2>
+                </div>
                 <p style={{ margin: 0, fontSize: "0.84rem", color: "#475569", lineHeight: 1.5 }}>
                   외용제 치료 효과를 높이고 스테로이드 반동(리바운드)을 줄이기 위한 표준 세안·보습·도포 타임라인입니다.
                 </p>
@@ -998,18 +1108,8 @@ export default function MainWelcomePanel({
               {typeof onOpenScheduler === "function" && (
                 <button
                   type="button"
+                  className="mg-welcome-cta-btn"
                   onClick={onOpenScheduler}
-                  style={{
-                    border: "1px solid #bfdbfe",
-                    background: "#eff6ff",
-                    color: "#0d6efd",
-                    borderRadius: "9px",
-                    padding: "0.38rem 0.78rem",
-                    fontSize: "0.76rem",
-                    fontWeight: 700,
-                    cursor: "pointer",
-                    whiteSpace: "nowrap",
-                  }}
                 >
                   ⏰ 보습 · 도포 알림 설정하기 →
                 </button>
@@ -1021,13 +1121,8 @@ export default function MainWelcomePanel({
               {DAILY_SKIN_ROUTINES.map((r) => (
                 <div
                   key={r.step}
-                  style={{
-                    background: "#f8fafc",
-                    border: "1px solid #e2e8f0",
-                    borderLeft: `4px solid ${r.badgeColor}`,
-                    borderRadius: "12px",
-                    padding: "0.9rem 1rem",
-                  }}
+                  className="mg-routine-card"
+                  style={{ borderLeft: `4px solid ${r.badgeColor}` }}
                 >
                   <span
                     style={{
@@ -1036,9 +1131,9 @@ export default function MainWelcomePanel({
                       fontWeight: 700,
                       color: r.badgeColor,
                       background: r.badgeBg,
-                      padding: "0.16rem 0.52rem",
+                      padding: "0.16rem 0.54rem",
                       borderRadius: "999px",
-                      marginBottom: "0.38rem",
+                      marginBottom: "0.4rem",
                     }}
                   >
                     {r.badge}
@@ -1046,20 +1141,20 @@ export default function MainWelcomePanel({
                   <div style={{ fontWeight: 800, fontSize: "0.88rem", color: "#0f172a", marginBottom: "0.28rem", lineHeight: 1.35 }}>
                     {r.step}
                   </div>
-                  <div style={{ fontSize: "0.79rem", color: "#475569", lineHeight: 1.5 }}>{r.desc}</div>
+                  <div style={{ fontSize: "0.79rem", color: "#475569", lineHeight: 1.52 }}>{r.desc}</div>
                 </div>
               ))}
             </div>
 
             {/* 2×2 대칭 악화 유발 요인 박스 */}
-            <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: "12px", padding: "0.9rem 1rem" }}>
-              <strong style={{ fontSize: "0.85rem", color: "#166534", display: "block", marginBottom: "0.55rem" }}>
+            <div style={{ background: "linear-gradient(135deg, #f8fbff 0%, #f0fdfa 100%)", border: "1px solid #99f6e4", borderRadius: "12px", padding: "0.95rem 1.05rem" }}>
+              <strong style={{ fontSize: "0.85rem", color: "#0f766e", display: "block", marginBottom: "0.58rem" }}>
                 🌿 피부염 악화 유발 요인 & 환경 관리 체크
               </strong>
               <div className="mg-factor-grid">
                 {AGGRAVATING_FACTORS.map((f) => (
-                  <div key={f.title} style={{ background: "#ffffff", borderRadius: "8px", padding: "0.55rem 0.75rem", border: "1px solid #dcfce7" }}>
-                    <strong style={{ color: "#14532d", display: "block", marginBottom: "0.12rem" }}>{f.title}</strong>
+                  <div key={f.title} style={{ background: "#ffffff", borderRadius: "9px", padding: "0.58rem 0.78rem", border: "1px solid #ccfbf1" }}>
+                    <strong style={{ color: "#115e59", display: "block", marginBottom: "0.14rem" }}>{f.title}</strong>
                     <span style={{ color: "#475569", lineHeight: 1.45 }}>{f.tip}</span>
                   </div>
                 ))}
@@ -1069,9 +1164,20 @@ export default function MainWelcomePanel({
         ) : (
           <div style={{ wordBreak: "keep-all" }}>
             <div style={{ marginBottom: "0.95rem" }}>
-              <h2 style={{ margin: "0 0 0.32rem 0", fontSize: "1.18rem", color: "#0f172a" }}>
-                AI 스크리닝 주요 분석 범위 (5대 피부 질환)
-              </h2>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.48rem", marginBottom: "0.32rem" }}>
+                <span
+                  style={{
+                    width: "4px",
+                    height: "18px",
+                    borderRadius: "999px",
+                    background: "linear-gradient(180deg, #0d6efd 0%, #0f766e 100%)",
+                    display: "inline-block",
+                  }}
+                />
+                <h2 style={{ margin: 0, fontSize: "1.16rem", fontWeight: 800, color: "#0f172a" }}>
+                  AI 스크리닝 주요 분석 범위 (5대 피부 질환)
+                </h2>
+              </div>
               <p style={{ margin: 0, fontSize: "0.84rem", color: "#475569", lineHeight: 1.5 }}>
                 AI 시각 분석 모델이 일상에서 흔히 나타나는 5대 피부 질환의 병변 특징과 자각 증상을 종합해 1차 참고 정보를 제공합니다.
               </p>
@@ -1080,28 +1186,17 @@ export default function MainWelcomePanel({
             {/* 3×2 대칭 그리드 (5대 질환 + 바로 분석 액션 카드) */}
             <div className="mg-disease-grid">
               {TARGET_DISEASES.map((item) => (
-                <div
-                  key={item.name}
-                  style={{
-                    background: "#f8fafc",
-                    border: "1px solid #e2e8f0",
-                    borderRadius: "11px",
-                    padding: "0.82rem 0.9rem",
-                    display: "flex",
-                    flexDirection: "column",
-                    justifyContent: "space-between",
-                  }}
-                >
+                <div key={item.name} className="mg-disease-card">
                   <div>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.35rem", marginBottom: "0.28rem" }}>
-                      <strong style={{ fontSize: "0.87rem", color: "#0f172a" }}>{item.name}</strong>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.35rem", marginBottom: "0.32rem" }}>
+                      <strong style={{ fontSize: "0.88rem", color: "#0f172a" }}>{item.name}</strong>
                       <span
                         style={{
                           fontSize: "0.68rem",
-                          color: "#0d6efd",
-                          background: "#eff6ff",
-                          border: "1px solid #dbeafe",
-                          padding: "0.1rem 0.45rem",
+                          color: "#0f766e",
+                          background: "#f0fdfa",
+                          border: "1px solid #99f6e4",
+                          padding: "0.12rem 0.48rem",
                           borderRadius: "999px",
                           fontWeight: 700,
                           whiteSpace: "nowrap",
@@ -1118,18 +1213,18 @@ export default function MainWelcomePanel({
               {/* 6번째 대칭 카드: 즉시 병변 사진 분석 유도 */}
               <div
                 style={{
-                  background: "linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%)",
-                  border: "1.5px dashed #93c5fd",
-                  borderRadius: "11px",
-                  padding: "0.82rem 0.9rem",
+                  background: "linear-gradient(135deg, #f8fbff 0%, #f0fdfa 100%)",
+                  border: "1.5px dashed #5eead4",
+                  borderRadius: "12px",
+                  padding: "0.88rem 0.95rem",
                   display: "flex",
                   flexDirection: "column",
                   justifyContent: "space-between",
-                  gap: "0.45rem",
+                  gap: "0.48rem",
                 }}
               >
                 <div>
-                  <div style={{ fontSize: "0.84rem", fontWeight: 800, color: "#0a4296", marginBottom: "0.22rem" }}>
+                  <div style={{ fontSize: "0.85rem", fontWeight: 800, color: "#0f766e", marginBottom: "0.24rem" }}>
                     📸 내 병변과 비슷하다면?
                   </div>
                   <div style={{ fontSize: "0.76rem", color: "#475569", lineHeight: 1.45 }}>
@@ -1142,13 +1237,14 @@ export default function MainWelcomePanel({
                   style={{
                     alignSelf: "flex-start",
                     border: "none",
-                    background: "#0d6efd",
+                    background: "linear-gradient(135deg, #0d6efd 0%, #0f766e 100%)",
                     color: "#ffffff",
-                    borderRadius: "7px",
-                    padding: "0.3rem 0.65rem",
+                    borderRadius: "8px",
+                    padding: "0.34rem 0.7rem",
                     fontSize: "0.73rem",
                     fontWeight: 700,
                     cursor: "pointer",
+                    boxShadow: "0 3px 10px rgba(15, 118, 110, 0.22)",
                   }}
                 >
                   사진 올려서 확인하기 ↗
@@ -1163,7 +1259,7 @@ export default function MainWelcomePanel({
                 border: "1px solid #fecaca",
                 borderLeft: "4px solid #dc2626",
                 borderRadius: "12px",
-                padding: "0.9rem 1rem",
+                padding: "0.92rem 1.02rem",
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.4rem", marginBottom: "0.55rem" }}>
@@ -1182,7 +1278,7 @@ export default function MainWelcomePanel({
                       background: "#ffffff",
                       border: "1px solid #fecaca",
                       borderRadius: "8px",
-                      padding: "0.5rem 0.7rem",
+                      padding: "0.52rem 0.72rem",
                     }}
                   >
                     <strong style={{ fontSize: "0.79rem", color: "#991b1b", display: "block", marginBottom: "0.1rem" }}>
@@ -1198,33 +1294,54 @@ export default function MainWelcomePanel({
       </div>
 
       {/* 통합 카드: 안전 원칙 & 자주 묻는 질문 (FAQ) */}
-      <div className="card m-sec-safety" style={{ padding: "1.25rem 1.4rem", wordBreak: "keep-all" }}>
+      <div className="card m-sec-safety" style={{ padding: "1.28rem 1.4rem", wordBreak: "keep-all" }}>
         {/* 상단: 3대 안전 원칙 */}
-        <div style={{ marginBottom: "1rem", paddingBottom: "0.95rem", borderBottom: "1px solid #e2e8f0" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.4rem", marginBottom: "0.65rem" }}>
-            <span style={{ fontSize: "0.9rem", fontWeight: 800, color: "#0f172a" }}>
-              🛡️ 안심하고 이용하세요 · 3대 안전 원칙
-            </span>
-            <span style={{ fontSize: "0.72rem", fontWeight: 700, color: "#0369a1", background: "#f0f9ff", border: "1px solid #bae6fd", padding: "0.14rem 0.52rem", borderRadius: "999px" }}>
+        <div style={{ marginBottom: "1.05rem", paddingBottom: "1rem", borderBottom: "1px solid #e2e8f0" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.4rem", marginBottom: "0.7rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
+              <span
+                style={{
+                  width: "4px",
+                  height: "16px",
+                  borderRadius: "999px",
+                  background: "linear-gradient(180deg, #0d6efd 0%, #0f766e 100%)",
+                  display: "inline-block",
+                }}
+              />
+              <span style={{ fontSize: "0.92rem", fontWeight: 800, color: "#0f172a" }}>
+                🛡️ 안심하고 이용하세요 · 3대 안전 원칙
+              </span>
+            </div>
+            <span style={{ fontSize: "0.72rem", fontWeight: 700, color: "#0f766e", background: "#f0fdfa", border: "1px solid #99f6e4", padding: "0.16rem 0.56rem", borderRadius: "999px" }}>
               CDSS 신뢰 · 보안 기준
             </span>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "0.55rem" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "0.62rem" }}>
             {SAFETY_PRINCIPLES.map((sp) => (
-              <div
-                key={sp.title}
-                style={{
-                  background: "#f8fafc",
-                  border: "1px solid #e2e8f0",
-                  borderRadius: "10px",
-                  padding: "0.68rem 0.8rem",
-                }}
-              >
-                <strong style={{ fontSize: "0.81rem", color: "#1e293b", display: "block", marginBottom: "0.2rem" }}>
-                  {sp.icon} {sp.title}
-                </strong>
-                <div style={{ fontSize: "0.75rem", color: "#64748b", lineHeight: 1.45 }}>
+              <div key={sp.title} className="mg-safety-card">
+                <div style={{ display: "flex", alignItems: "center", gap: "0.48rem", marginBottom: "0.32rem" }}>
+                  <span
+                    style={{
+                      width: "28px",
+                      height: "28px",
+                      borderRadius: "8px",
+                      background: "#f0fdfa",
+                      border: "1px solid #99f6e4",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: "0.9rem",
+                      flexShrink: 0,
+                    }}
+                  >
+                    {sp.icon}
+                  </span>
+                  <strong style={{ fontSize: "0.82rem", color: "#0f172a", lineHeight: 1.3 }}>
+                    {sp.title}
+                  </strong>
+                </div>
+                <div style={{ fontSize: "0.75rem", color: "#64748b", lineHeight: 1.48 }}>
                   {sp.desc}
                 </div>
               </div>
@@ -1234,10 +1351,21 @@ export default function MainWelcomePanel({
 
         {/* 하단: 자주 묻는 질문 (FAQ) 2열 아코디언 */}
         <div>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.4rem", marginBottom: "0.7rem" }}>
-            <span style={{ fontSize: "0.9rem", fontWeight: 800, color: "#0f172a" }}>
-              ❓ 자주 묻는 질문 (FAQ)
-            </span>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.4rem", marginBottom: "0.72rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
+              <span
+                style={{
+                  width: "4px",
+                  height: "16px",
+                  borderRadius: "999px",
+                  background: "linear-gradient(180deg, #0d6efd 0%, #0f766e 100%)",
+                  display: "inline-block",
+                }}
+              />
+              <span style={{ fontSize: "0.92rem", fontWeight: 800, color: "#0f172a" }}>
+                ❓ 자주 묻는 질문 (FAQ)
+              </span>
+            </div>
             <span style={{ fontSize: "0.73rem", color: "#64748b" }}>
               항목을 클릭하면 상세 답변이 열립니다
             </span>
@@ -1247,7 +1375,7 @@ export default function MainWelcomePanel({
             style={{
               display: "grid",
               gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))",
-              gap: "0.55rem",
+              gap: "0.6rem",
               alignItems: "start",
             }}
           >
@@ -1256,12 +1384,10 @@ export default function MainWelcomePanel({
               return (
                 <div
                   key={item.q}
+                  className="mg-faq-card"
                   style={{
-                    border: isOpen ? "1px solid #93c5fd" : "1px solid #e2e8f0",
-                    borderRadius: "10px",
-                    overflow: "hidden",
-                    background: isOpen ? "#f8fbff" : "#ffffff",
-                    transition: "border-color 0.15s ease, background-color 0.15s ease",
+                    border: isOpen ? "1.5px solid #5eead4" : "1px solid #e2e8f0",
+                    background: isOpen ? "linear-gradient(180deg, #f8fbff 0%, #f0fdfa 100%)" : "#ffffff",
                   }}
                 >
                   <button
@@ -1272,7 +1398,7 @@ export default function MainWelcomePanel({
                       textAlign: "left",
                       border: "none",
                       background: "transparent",
-                      padding: "0.72rem 0.88rem",
+                      padding: "0.74rem 0.9rem",
                       display: "flex",
                       justifyContent: "space-between",
                       alignItems: "flex-start",
@@ -1284,15 +1410,16 @@ export default function MainWelcomePanel({
                       wordBreak: "keep-all",
                     }}
                   >
-                    <div style={{ display: "flex", flexDirection: "column", gap: "0.26rem" }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "0.28rem" }}>
                       <span
                         style={{
                           alignSelf: "flex-start",
-                          fontSize: "0.66rem",
+                          fontSize: "0.67rem",
                           fontWeight: 700,
-                          color: "#0369a1",
-                          background: "#e0f2fe",
-                          padding: "0.1rem 0.45rem",
+                          color: "#0f766e",
+                          background: "#f0fdfa",
+                          border: "1px solid #99f6e4",
+                          padding: "0.1rem 0.48rem",
                           borderRadius: "999px",
                         }}
                       >
@@ -1300,18 +1427,29 @@ export default function MainWelcomePanel({
                       </span>
                       <span style={{ lineHeight: 1.38 }}>Q. {item.q}</span>
                     </div>
-                    <span style={{ color: "#64748b", fontSize: "0.75rem", flexShrink: 0, marginTop: "0.2rem" }}>
+                    <span
+                      style={{
+                        color: isOpen ? "#0f766e" : "#64748b",
+                        background: isOpen ? "#ffffff" : "#f8fafc",
+                        border: isOpen ? "1px solid #99f6e4" : "1px solid #e2e8f0",
+                        borderRadius: "6px",
+                        padding: "0.12rem 0.42rem",
+                        fontSize: "0.72rem",
+                        flexShrink: 0,
+                        marginTop: "0.15rem",
+                      }}
+                    >
                       {isOpen ? "▲" : "▼"}
                     </span>
                   </button>
                   {isOpen && (
                     <div
                       style={{
-                        padding: "0.62rem 0.88rem 0.78rem 0.88rem",
+                        padding: "0.66rem 0.9rem 0.82rem 0.9rem",
                         fontSize: "0.79rem",
-                        color: "#475569",
-                        lineHeight: 1.55,
-                        borderTop: "1px solid #e2e8f0",
+                        color: "#334155",
+                        lineHeight: 1.56,
+                        borderTop: "1px solid #ccfbf1",
                         background: "#ffffff",
                         wordBreak: "keep-all",
                       }}

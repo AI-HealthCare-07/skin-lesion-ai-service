@@ -50,7 +50,6 @@ const resolveImageUrl = (rawUrl) => {
   return `${API_BASE}${rawUrl.startsWith("/") ? rawUrl : `/${rawUrl}`}`;
 };
 
-
 export default function App() {
   const [currentUser, setCurrentUser] = useState(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -138,7 +137,6 @@ export default function App() {
         setSharedCaregiverView(data);
       })
       .catch((err) => triggerToast("⚠️ " + err.message));
-
   }, []);
 
   const [schedules, setSchedules] = useState([]);
@@ -600,7 +598,7 @@ export default function App() {
     }
   };
 
-    const handleResetCase = () => {
+  const handleResetCase = () => {
     setItchScore(0);
     setPainScore(0);
     setBodyPart("TRUNK");
@@ -949,6 +947,10 @@ export default function App() {
   const medDurWarnings = allDurWarnings.filter(
     (w) => !personalCondWarnings.includes(w) && !topUrgentWarnings.includes(w)
   );
+  const isMobileScreen =
+    typeof window !== "undefined" &&
+    (window.innerWidth <= 768 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent));
+
 
   return (
     <div className={`app-shell mobile-view-${mobileTab}${largeText ? " large-text" : ""}`}>
@@ -982,10 +984,10 @@ export default function App() {
           position: sticky;
           top: 0;
           z-index: 40;
-          background: rgba(255, 255, 255, 0.94) !important;
+          background: rgba(255, 255, 255, 0.95) !important;
           backdrop-filter: blur(12px);
           -webkit-backdrop-filter: blur(12px);
-          border-bottom: 1px solid #e2e8f0 !important;
+          border-bottom: 1px solid #ccfbf1 !important;
           box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04) !important;
           color: #0f172a !important;
           padding: 0.72rem 1.5rem !important;
@@ -998,6 +1000,10 @@ export default function App() {
           display: flex;
           align-items: center;
           gap: 0.75rem;
+          transition: transform 0.14s ease;
+        }
+        .mg-web-header .brand-box:hover {
+          transform: translateY(-1px);
         }
         .mg-web-header .brand-logo {
           width: 42px;
@@ -1012,23 +1018,33 @@ export default function App() {
           box-shadow: 0 4px 14px rgba(15, 118, 110, 0.26);
           flex-shrink: 0;
         }
-                .mg-web-auth-btn {
-          background: linear-gradient(135deg, #0d6efd 0%, #0b5ed7 55%, #0f766e 100%) !important;
+        .mg-web-auth-btn {
+          background: linear-gradient(135deg, #0d6efd 0%, #0f766e 100%) !important;
           color: #ffffff !important;
           border: none !important;
-          border-radius: 9px !important;
+          border-radius: 10px !important;
           padding: 0.44rem 0.92rem !important;
           font-size: 0.81rem !important;
           font-weight: 700 !important;
           cursor: pointer;
-          box-shadow: 0 4px 12px rgba(13, 110, 253, 0.24);
+          box-shadow: 0 4px 12px rgba(15, 118, 110, 0.24);
           transition: transform 0.14s ease, box-shadow 0.16s ease, filter 0.16s ease;
           white-space: nowrap;
         }
         .mg-web-auth-btn:hover {
           transform: translateY(-1px);
           filter: brightness(1.06);
-          box-shadow: 0 6px 16px rgba(15, 118, 110, 0.3);
+          box-shadow: 0 6px 16px rgba(15, 118, 110, 0.32);
+        }
+        .mg-nav-util-btn {
+          transition: transform 0.14s ease, border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .mg-nav-util-btn:hover {
+          transform: translateY(-1px);
+          border-color: #5eead4 !important;
+          background: #f0fdfa !important;
+          color: #0f766e !important;
+          box-shadow: 0 3px 10px rgba(15, 118, 110, 0.1);
         }
         .mg-chat-fab {
           list-style: none;
@@ -1052,8 +1068,6 @@ export default function App() {
           filter: brightness(1.06);
           box-shadow: 0 14px 30px rgba(15, 118, 110, 0.38);
         }
-
-
         .mg-web-header .brand-title {
           margin: 0;
           font-size: 1.24rem !important;
@@ -1071,23 +1085,24 @@ export default function App() {
           color: #64748b !important;
         }
         .mg-web-header .tab-group {
-          background: #f1f5f9 !important;
-          border: 1px solid #e2e8f0;
+          background: linear-gradient(135deg, #f8fbff 0%, #f0fdfa 100%) !important;
+          border: 1px solid #ccfbf1;
           padding: 0.24rem;
-          border-radius: 11px;
+          border-radius: 12px;
         }
         .mg-web-header .tab-btn {
           color: #475569 !important;
           font-weight: 700;
-          border-radius: 8px;
+          border-radius: 9px;
+          transition: color 0.15s ease, background-color 0.15s ease, transform 0.14s ease;
         }
         .mg-web-header .tab-btn:hover {
-          color: #0f172a !important;
+          color: #0f766e !important;
         }
         .mg-web-header .tab-btn.active {
           background: #ffffff !important;
-          color: #0d6efd !important;
-          box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08) !important;
+          color: #0f766e !important;
+          box-shadow: 0 2px 8px rgba(15, 118, 110, 0.12) !important;
         }
         .mg-nav-divider {
           width: 1px;
@@ -1095,7 +1110,35 @@ export default function App() {
           background: #e2e8f0;
           margin: 0 0.15rem;
         }
-       
+        .modal-card .form-control {
+          border: 1px solid #cbd5e1;
+          border-radius: 9px;
+          transition: border-color 0.16s ease, box-shadow 0.18s ease;
+        }
+        .modal-card .form-control:focus {
+          outline: none !important;
+          border-color: #0f766e !important;
+          box-shadow: 0 0 0 3.5px rgba(15, 118, 110, 0.16) !important;
+        }
+        .modal-card .btn-primary {
+          background: linear-gradient(135deg, #0d6efd 0%, #0f766e 100%) !important;
+          border: none !important;
+          border-radius: 10px !important;
+          box-shadow: 0 5px 14px rgba(15, 118, 110, 0.24);
+          transition: transform 0.14s ease, filter 0.15s ease;
+        }
+        .modal-card .btn-primary:hover {
+          transform: translateY(-1px);
+          filter: brightness(1.06);
+        }
+        .action-toolbar .tool-btn {
+          transition: transform 0.14s ease, filter 0.15s ease, box-shadow 0.15s ease;
+        }
+        .action-toolbar .tool-btn:hover:not(:disabled) {
+          transform: translateY(-1.5px);
+          filter: brightness(1.05);
+          box-shadow: 0 5px 14px rgba(15, 23, 42, 0.12);
+        }
         @media (max-width: 860px) {
           .top-nav.mg-web-header {
             padding: 0.65rem 0.9rem !important;
@@ -1134,10 +1177,11 @@ export default function App() {
             padding: 0 0.65rem !important;
           }
         }
-                /* 상단 헤더 우측 유틸리티 버튼 높이·모서리 통일 */
+        /* 상단 헤더 우측 유틸리티 버튼 높이·모서리 통일 */
         .mg-web-header .nav-actions .header-live-widget,
         .mg-web-header .nav-actions .btn-outline,
         .mg-web-header .nav-actions .badge-pill,
+        .mg-web-header .nav-actions .mg-nav-util-btn,
         .mg-web-header .mg-web-auth-btn {
           height: 34px !important;
           padding: 0 0.78rem !important;
@@ -1148,8 +1192,11 @@ export default function App() {
           gap: 0.28rem;
           font-size: 0.78rem !important;
           line-height: 1 !important;
+          text-decoration: none !important;
+          white-space: nowrap;
           box-sizing: border-box;
         }
+
         /* 챗봇 펼쳤을 때 상단 토글 버튼 우측 끝 정렬 */
         .floating-chat-dock details {
           text-align: right;
@@ -1162,9 +1209,9 @@ export default function App() {
           display: grid;
           grid-template-columns: repeat(3, 1fr);
           gap: 0.45rem;
-          background: #f1f5f9;
-          border: 1px solid #e2e8f0;
-          padding: 0.32rem;
+          background: linear-gradient(135deg, #f8fbff 0%, #f0fdfa 100%);
+          border: 1px solid #ccfbf1;
+          padding: 0.34rem;
           border-radius: 14px;
           margin-bottom: 0.95rem;
         }
@@ -1185,14 +1232,14 @@ export default function App() {
           word-break: keep-all;
         }
         .mg-zone-btn:hover {
-          color: #0f172a;
-          background: rgba(255, 255, 255, 0.6);
+          color: #0f766e;
+          background: rgba(255, 255, 255, 0.75);
         }
         .mg-zone-btn.active {
           background: #ffffff;
           color: #0f766e;
-          border-color: #99f6e4;
-          box-shadow: 0 3px 10px rgba(15, 118, 110, 0.1);
+          border-color: #5eead4;
+          box-shadow: 0 3px 10px rgba(15, 118, 110, 0.12);
         }
         .mg-zone-badge {
           font-size: 0.7rem;
@@ -1205,19 +1252,19 @@ export default function App() {
         }
         /* 구역 1: AI 병변 분석 카드 메디컬 틸 통일 */
         .gradcam-frame {
-          border: 2px solid #bae6fd !important;
+          border: 2px solid #99f6e4 !important;
           border-radius: 14px !important;
-          box-shadow: 0 8px 20px rgba(15, 23, 42, 0.1);
+          box-shadow: 0 8px 20px rgba(15, 118, 110, 0.12);
         }
         .disease-highlight {
           background: linear-gradient(135deg, #f8fbff 0%, #f0fdfa 100%) !important;
-          border: 1px solid #bae6fd;
+          border: 1px solid #99f6e4;
           border-left: 4px solid #0f766e;
           border-radius: 13px !important;
           padding: 1.05rem 1.15rem !important;
         }
         .disease-name {
-          color: #0b3b60 !important;
+          color: #0f172a !important;
           font-weight: 800;
         }
         .mini-fill {
@@ -1229,19 +1276,18 @@ export default function App() {
           background: linear-gradient(135deg, #0d6efd 0%, #0f766e 100%);
           color: #ffffff;
           border-radius: 10px;
-          padding: 0.5rem 0.98rem;
-          font-size: 0.8rem;
+          padding: 0.52rem 1.02rem;
+          font-size: 0.81rem;
           font-weight: 700;
           cursor: pointer;
-          box-shadow: 0 4px 12px rgba(13, 110, 253, 0.22);
+          box-shadow: 0 4px 12px rgba(15, 118, 110, 0.24);
           transition: transform 0.14s ease, filter 0.15s ease, box-shadow 0.16s ease;
         }
         .mg-zone1-next-btn:hover {
           transform: translateY(-1.5px);
           filter: brightness(1.06);
-          box-shadow: 0 7px 16px rgba(15, 118, 110, 0.28);
+          box-shadow: 0 7px 16px rgba(15, 118, 110, 0.3);
         }
-
         .mg-med-grid {
           display: grid;
           grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
@@ -1262,12 +1308,12 @@ export default function App() {
           word-break: keep-all;
         }
         .mg-history-card:hover {
-          border-color: #93c5fd;
-          box-shadow: 0 4px 14px rgba(13, 110, 253, 0.08);
+          border-color: #5eead4;
+          box-shadow: 0 4px 14px rgba(15, 118, 110, 0.09);
         }
         .mg-history-card.selected {
-          border: 1.5px solid #0d6efd;
-          background: #f8fbff;
+          border: 1.5px solid #0f766e;
+          background: #f0fdfa;
         }
         .mg-print-sheet-header {
           display: none;
@@ -1282,12 +1328,10 @@ export default function App() {
             size: A4 portrait;
             margin: 12mm;
           }
-            /* 2페이지 끝 제목만 남는 현상 방지 (출처 블록 통째로 3페이지 이동) */
           .mg-report-zone-panel details {
             break-inside: avoid !important;
             page-break-inside: avoid !important;
           }
-          /* 1페이지 끝 연고 가이드 걸침 방지 (2페이지 첫머리부터 시작) */
           .mg-print-break {
             break-before: page !important;
             page-break-before: always !important;
@@ -1335,7 +1379,7 @@ export default function App() {
         }
       `}</style>
 
-            {activeAlertBanner && (
+      {activeAlertBanner && (
         <div
           className="no-print"
           role="alert"
@@ -1394,7 +1438,6 @@ export default function App() {
         </div>
       )}
 
-
       <header className="top-nav mg-web-header no-print">
         {activeTab === "analyze" && !sharedCaregiverView && (
           <nav className="mobile-cat-bar no-print" aria-label="모바일 화면 카테고리">
@@ -1432,8 +1475,8 @@ export default function App() {
           <div>
             <h1 className="brand-title">
               <span>MediGuide</span>
-              <span style={{ color: "#0d6efd" }}>AI</span>
-                            <span
+              <span style={{ color: "#0f766e" }}>AI</span>
+              <span
                 style={{
                   fontSize: "0.66rem",
                   fontWeight: 800,
@@ -1447,7 +1490,6 @@ export default function App() {
               >
                 CDSS
               </span>
-
             </h1>
             <p className="brand-sub">피부 병변 스크리닝 · 식약처 DUR · FTU 맞춤형 복약 가이드</p>
           </div>
@@ -1482,12 +1524,12 @@ export default function App() {
 
           <button
             type="button"
-            className="header-live-widget badge-pill badge-info"
+            className="header-live-widget badge-pill badge-info mg-nav-util-btn"
             style={{
               whiteSpace: "nowrap",
-              border: "1px solid #bfdbfe",
-              background: "#eff6ff",
-              color: "#0d6efd",
+              border: "1px solid #99f6e4",
+              background: "#f0fdfa",
+              color: "#0f766e",
               cursor: "pointer",
             }}
             onClick={() => {
@@ -1497,18 +1539,38 @@ export default function App() {
             title="복약 · 도포 알림 스케줄러 열기"
           >
             ⏰ 복약 알림 {activeScheduleCount}건
+                      <a
+            href={isMobileScreen ? "https://www.e-gen.or.kr/" : "https://www.pharm114.or.kr/"}
+            target="_blank"
+            rel="noreferrer"
+            className="mg-nav-util-btn"
+            style={{
+              border: "1px solid #99f6e4",
+              background: "#ffffff",
+              color: "#0f766e",
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
+            title="전국 휴일·야간 운영 약국 찾기 (새 창)"
+          >
+            🏥 휴일지킴이약국
+          </a>
+
+
+
+
           </button>
 
           <button
             type="button"
-            className="btn-outline"
+            className="btn-outline mg-nav-util-btn"
             style={{
               whiteSpace: "nowrap",
               fontSize: "0.8rem",
               padding: "0.4rem 0.72rem",
-              background: largeText ? "#eff6ff" : "#f8fafc",
-              color: largeText ? "#0d6efd" : "#334155",
-              borderColor: largeText ? "#93c5fd" : "#cbd5e1",
+              background: largeText ? "#f0fdfa" : "#ffffff",
+              color: largeText ? "#0f766e" : "#334155",
+              borderColor: largeText ? "#5eead4" : "#cbd5e1",
             }}
             onClick={() => {
               setLargeText((prev) => !prev);
@@ -1523,13 +1585,13 @@ export default function App() {
             <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
               <span
                 className="badge-pill badge-info"
-                style={{ background: "#f0fdf4", color: "#15803d", border: "1px solid #bbf7d0" }}
+                style={{ background: "#f0fdfa", color: "#0f766e", border: "1px solid #99f6e4" }}
               >
                 👤 {currentUser.name || currentUser.full_name}님
               </span>
               <button
                 type="button"
-                className="btn-outline"
+                className="btn-outline mg-nav-util-btn"
                 style={{ color: "#475569", borderColor: "#cbd5e1", background: "#ffffff" }}
                 onClick={handleLogout}
               >
@@ -1553,12 +1615,23 @@ export default function App() {
 
       {showAuthModal && (
         <div className="modal-backdrop no-print" onClick={() => setShowAuthModal(false)}>
-          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
-              <h2 style={{ margin: 0, fontSize: "1.15rem" }}>
-                {authMode === "login" ? "🔑 환자 계정 로그인" : "📝 새 환자 계정 등록"}
-              </h2>
-              <button type="button" className="btn-outline" onClick={() => setShowAuthModal(false)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()} style={{ border: "1px solid #ccfbf1" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem", paddingBottom: "0.7rem", borderBottom: "1px solid #f1f5f9" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
+                <span
+                  style={{
+                    width: "4px",
+                    height: "17px",
+                    borderRadius: "999px",
+                    background: "linear-gradient(180deg, #0d6efd 0%, #0f766e 100%)",
+                    display: "inline-block",
+                  }}
+                />
+                <h2 style={{ margin: 0, fontSize: "1.12rem", color: "#0f172a" }}>
+                  {authMode === "login" ? "🔑 환자 계정 로그인" : "📝 새 환자 계정 등록"}
+                </h2>
+              </div>
+              <button type="button" className="btn-outline mg-nav-util-btn" onClick={() => setShowAuthModal(false)}>
                 ✕
               </button>
             </div>
@@ -1599,7 +1672,7 @@ export default function App() {
                 />
               </div>
               {authMode === "register" && (
-                <label style={{ display: "flex", alignItems: "center", gap: "0.45rem", fontSize: "0.85rem", marginBottom: "1rem", cursor: "pointer" }}>
+                <label style={{ display: "flex", alignItems: "center", gap: "0.45rem", fontSize: "0.85rem", marginBottom: "1rem", cursor: "pointer", color: "#334155" }}>
                   <input
                     type="checkbox"
                     checked={authPregnant}
@@ -1616,7 +1689,7 @@ export default function App() {
               {authMode === "login" ? (
                 <button
                   type="button"
-                  style={{ background: "none", border: "none", color: "#0d6efd", cursor: "pointer", fontWeight: 600 }}
+                  style={{ background: "none", border: "none", color: "#0f766e", cursor: "pointer", fontWeight: 700 }}
                   onClick={() => setAuthMode("register")}
                 >
                   계정이 없으신가요? 회원가입
@@ -1624,7 +1697,7 @@ export default function App() {
               ) : (
                 <button
                   type="button"
-                  style={{ background: "none", border: "none", color: "#0d6efd", cursor: "pointer", fontWeight: 600 }}
+                  style={{ background: "none", border: "none", color: "#0f766e", cursor: "pointer", fontWeight: 700 }}
                   onClick={() => setAuthMode("login")}
                 >
                   이미 계정이 있으신가요? 로그인
@@ -1637,12 +1710,23 @@ export default function App() {
 
       {sharedCaregiverView ? (
         <main style={{ maxWidth: "760px", margin: "1.5rem auto", padding: "0 1.25rem" }}>
-          <div className="card" style={{ padding: "1.6rem" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
-              <h2 className="card-title" style={{ margin: 0, fontSize: "1.2rem" }}>👨‍👩‍👧 보호자·가족 안심 복약 요약</h2>
+          <div className="card" style={{ padding: "1.6rem", wordBreak: "keep-all" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem", paddingBottom: "0.75rem", borderBottom: "1px solid #f1f5f9" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                <span
+                  style={{
+                    width: "4px",
+                    height: "18px",
+                    borderRadius: "999px",
+                    background: "linear-gradient(180deg, #0d6efd 0%, #0f766e 100%)",
+                    display: "inline-block",
+                  }}
+                />
+                <h2 className="card-title" style={{ margin: 0, fontSize: "1.18rem" }}>👨‍👩‍👧 보호자·가족 안심 복약 요약</h2>
+              </div>
               <button
                 type="button"
-                className="btn-outline"
+                className="btn-outline mg-nav-util-btn"
                 onClick={() => {
                   window.history.replaceState({}, "", "/");
                   setSharedCaregiverView(null);
@@ -1653,7 +1737,7 @@ export default function App() {
             </div>
             <div className="disease-highlight" style={{ marginBottom: "1rem" }}>
               <div className="form-hint">AI 1순위 스크리닝 소견</div>
-              <h3 className="disease-name" style={{ fontSize: "1.3rem" }}>{sharedCaregiverView.primary_disease_name}</h3>
+              <h3 className="disease-name" style={{ fontSize: "1.28rem" }}>{sharedCaregiverView.primary_disease_name}</h3>
               <p style={{ fontSize: "0.94rem", color: "#334155", margin: 0 }}>{sharedCaregiverView.visual_finding_summary}</p>
             </div>
             {(sharedCaregiverView.dur_warnings || []).map((w, idx) => (
@@ -1663,7 +1747,19 @@ export default function App() {
               </div>
             ))}
             {sharedCaregiverView.ftu_dosage_guide?.instruction && (
-              <div className="ftu-box" style={{ fontSize: "0.94rem", marginTop: "0.8rem" }}>
+              <div
+                className="ftu-box"
+                style={{
+                  fontSize: "0.94rem",
+                  marginTop: "0.8rem",
+                  background: "linear-gradient(135deg, #f8fbff 0%, #f0fdfa 100%)",
+                  border: "1px solid #99f6e4",
+                  borderLeft: "4px solid #0f766e",
+                  color: "#115e59",
+                  padding: "0.95rem 1.1rem",
+                  borderRadius: "12px",
+                }}
+              >
                 <strong>📏 권장 도포량 안내</strong>
                 <div style={{ marginTop: "0.3rem" }}>{sharedCaregiverView.ftu_dosage_guide.instruction}</div>
               </div>
@@ -1678,8 +1774,10 @@ export default function App() {
           <div
             className="card"
             style={{
-              padding: "1rem 1.25rem",
+              padding: "1.05rem 1.25rem",
               marginBottom: "1rem",
+              background: "linear-gradient(135deg, #f8fbff 0%, #f0fdfa 100%)",
+              border: "1px solid #ccfbf1",
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
@@ -1689,12 +1787,23 @@ export default function App() {
             }}
           >
             <div>
-              <div style={{ fontSize: "0.92rem", fontWeight: 800, color: "#0f172a" }}>
-                💊 문진 보유 의약품 연동 사전
+              <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
+                <span
+                  style={{
+                    width: "4px",
+                    height: "16px",
+                    borderRadius: "999px",
+                    background: "linear-gradient(180deg, #0d6efd 0%, #0f766e 100%)",
+                    display: "inline-block",
+                  }}
+                />
+                <span style={{ fontSize: "0.94rem", fontWeight: 800, color: "#0f172a" }}>
+                  💊 문진 보유 의약품 연동 사전
+                </span>
               </div>
-              <div style={{ fontSize: "0.8rem", color: "#475569", marginTop: "0.2rem" }}>
+              <div style={{ fontSize: "0.8rem", color: "#475569", marginTop: "0.24rem" }}>
                 현재 문진에 담긴 약품:{" "}
-                <strong style={{ color: "#0d6efd" }}>
+                <strong style={{ color: "#0f766e" }}>
                   {medications.trim() || "없음 (아래 목록에서 '+ 담기'를 누르면 문진에 자동 추가됩니다)"}
                 </strong>
               </div>
@@ -1725,12 +1834,37 @@ export default function App() {
       ) : activeTab === "history" ? (
         !currentUser ? (
           <main style={{ maxWidth: "720px", margin: "2.2rem auto", padding: "0 1.25rem" }}>
-            <div className="card" style={{ padding: "2rem 1.5rem", textAlign: "center", wordBreak: "keep-all" }}>
-              <div style={{ fontSize: "2rem", marginBottom: "0.6rem" }}>🔒</div>
-              <h2 className="card-title" style={{ margin: "0 0 0.5rem 0", fontSize: "1.18rem" }}>
+            <div
+              className="card"
+              style={{
+                padding: "2.1rem 1.6rem",
+                textAlign: "center",
+                wordBreak: "keep-all",
+                background: "linear-gradient(180deg, #ffffff 0%, #f0fdfa 100%)",
+                border: "1px solid #ccfbf1",
+              }}
+            >
+              <div
+                style={{
+                  width: "52px",
+                  height: "52px",
+                  margin: "0 auto 0.75rem",
+                  borderRadius: "14px",
+                  background: "#ffffff",
+                  border: "1px solid #99f6e4",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: "1.6rem",
+                  boxShadow: "0 4px 12px rgba(15, 118, 110, 0.1)",
+                }}
+              >
+                🔒
+              </div>
+              <h2 className="card-title" style={{ margin: "0 0 0.5rem 0", fontSize: "1.18rem", color: "#0f172a" }}>
                 로그인 후 내 진단 히스토리를 확인하세요
               </h2>
-              <p style={{ margin: "0 0 1.25rem 0", fontSize: "0.88rem", color: "#475569", lineHeight: 1.6 }}>
+              <p style={{ margin: "0 0 1.3rem 0", fontSize: "0.88rem", color: "#475569", lineHeight: 1.6 }}>
                 피부 병변 분석 기록과 복약 이력은 민감한 개인 건강 정보입니다.
                 <br />
                 로그인하시면 본인 계정에 저장된 진단 리포트만 안전하게 열람·비교할 수 있습니다.
@@ -1748,7 +1882,8 @@ export default function App() {
                 </button>
                 <button
                   type="button"
-                  className="btn-outline"
+                  className="btn-outline mg-nav-util-btn"
+                  style={{ background: "#ffffff" }}
                   onClick={() => setActiveTab("analyze")}
                 >
                   🔍 비로그인 AI 체험하기
@@ -1773,10 +1908,120 @@ export default function App() {
       ) : (
         <main className="main-grid">
           <div className="no-print">
-            <section className="card m-sec-form">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.55rem" }}>
-                <h2 className="card-title" style={{ margin: 0 }}>1. 피부 병변 문진</h2>
-                <button type="button" className="btn-outline" style={{ fontSize: "0.76rem", padding: "0.3rem 0.65rem" }} onClick={handleResetCase}>
+            <section className="card m-sec-form" style={{ wordBreak: "keep-all" }}>
+              <style>{`
+                .m-sec-form .form-control {
+                  border: 1px solid #cbd5e1;
+                  border-radius: 9px;
+                  background-color: #ffffff;
+                  transition: border-color 0.16s ease, box-shadow 0.18s ease, background-color 0.16s ease;
+                }
+                .m-sec-form .form-control:hover {
+                  border-color: #5eead4;
+                }
+                .m-sec-form .form-control:focus,
+                .m-sec-form .form-control:focus-visible {
+                  outline: none !important;
+                  border-color: #0f766e !important;
+                  background-color: #fcfffe;
+                  box-shadow: 0 0 0 3.5px rgba(15, 118, 110, 0.16), 0 2px 8px rgba(15, 118, 110, 0.08) !important;
+                }
+                .m-sec-form button:not(:disabled) {
+                  transition: transform 0.14s ease, box-shadow 0.16s ease, filter 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+                }
+                .m-sec-form button:not(:disabled):hover {
+                  transform: translateY(-1.5px);
+                  box-shadow: 0 4px 12px rgba(15, 118, 110, 0.16), inset 0 0 0 1px rgba(15, 118, 110, 0.38);
+                  filter: brightness(1.03);
+                }
+                .m-sec-form button:not(:disabled):active {
+                  transform: translateY(0) scale(0.98);
+                  box-shadow: 0 2px 6px rgba(15, 118, 110, 0.12);
+                }
+                .mg-intake-reset-btn {
+                  border: 1px solid #cbd5e1;
+                  background: #ffffff;
+                  color: #475569;
+                  border-radius: 8px;
+                  font-size: 0.74rem;
+                  font-weight: 700;
+                  padding: 0.28rem 0.62rem;
+                  cursor: pointer;
+                  white-space: nowrap;
+                }
+                .mg-intake-reset-btn:hover {
+                  background: #f0fdfa !important;
+                  border-color: #5eead4 !important;
+                  color: #0f766e !important;
+                }
+                .mg-intake-pill-btn {
+                  border-radius: 8px;
+                  font-weight: 700;
+                  cursor: pointer;
+                }
+                .m-sec-form label {
+                  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.14s ease;
+                }
+                .m-sec-form label:hover {
+                  border-color: #5eead4 !important;
+                }
+                .mg-intake-dropzone {
+                  display: block;
+                  word-break: keep-all;
+                  cursor: pointer;
+                  background: linear-gradient(135deg, #f8fbff 0%, #f0fdfa 100%) !important;
+                  border: 1.5px dashed #5eead4 !important;
+                  border-radius: 12px !important;
+                  padding: 0.9rem 0.75rem !important;
+                  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease;
+                }
+                .mg-intake-dropzone:hover {
+                  border-color: #0f766e !important;
+                  background: linear-gradient(135deg, #f0f9ff 0%, #ccfbf1 100%) !important;
+                  box-shadow: 0 6px 16px rgba(15, 118, 110, 0.14);
+                  transform: translateY(-1.5px);
+                }
+                .mg-intake-submit-btn {
+                  width: 100%;
+                  border: none;
+                  border-radius: 11px;
+                  padding: 0.72rem 1rem;
+                  background: linear-gradient(135deg, #0d6efd 0%, #0f766e 100%) !important;
+                  color: #ffffff;
+                  font-size: 0.88rem;
+                  font-weight: 800;
+                  cursor: pointer;
+                  box-shadow: 0 6px 16px rgba(15, 118, 110, 0.24);
+                }
+                .mg-intake-submit-btn:hover:not(:disabled) {
+                  transform: translateY(-1.5px) !important;
+                  filter: brightness(1.07) !important;
+                  box-shadow: 0 9px 22px rgba(15, 118, 110, 0.34) !important;
+                }
+                .mg-intake-submit-btn:disabled {
+                  opacity: 0.65;
+                  cursor: not-allowed;
+                  box-shadow: none;
+                }
+              `}</style>
+
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", marginBottom: "0.62rem" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.48rem", minWidth: 0 }}>
+                  <span
+                    style={{
+                      width: "4px",
+                      height: "17px",
+                      borderRadius: "999px",
+                      background: "linear-gradient(180deg, #0d6efd 0%, #0f766e 100%)",
+                      display: "inline-block",
+                      flexShrink: 0,
+                    }}
+                  />
+                  <h2 className="card-title" style={{ margin: 0, fontSize: "0.96rem", fontWeight: 800, color: "#0f172a" }}>
+                    1. 피부 병변 문진
+                  </h2>
+                </div>
+                <button type="button" className="mg-intake-reset-btn" onClick={handleResetCase}>
                   🔄 입력 초기화
                 </button>
               </div>
@@ -1785,44 +2030,44 @@ export default function App() {
                 style={{
                   display: "flex",
                   flexWrap: "wrap",
-                  gap: "0.32rem",
-                  marginBottom: "0.85rem",
-                  padding: "0.42rem 0.55rem",
-                  background: "#f8fafc",
-                  border: "1px solid #e2e8f0",
-                  borderRadius: "9px",
-                  fontSize: "0.71rem",
+                  gap: "0.35rem",
+                  marginBottom: "0.9rem",
+                  padding: "0.48rem 0.6rem",
+                  background: "linear-gradient(135deg, #f8fbff 0%, #f0fdfa 100%)",
+                  border: "1px solid #ccfbf1",
+                  borderRadius: "10px",
+                  fontSize: "0.72rem",
                   fontWeight: 700,
                 }}
               >
                 <span
                   style={{
-                    color: currentSymptomList.length > 0 ? "#0d6efd" : "#64748b",
-                    background: currentSymptomList.length > 0 ? "#eff6ff" : "#ffffff",
-                    border: "1px solid #dbeafe",
-                    padding: "0.14rem 0.48rem",
+                    color: currentSymptomList.length > 0 ? "#0f766e" : "#64748b",
+                    background: currentSymptomList.length > 0 ? "#ffffff" : "#f8fafc",
+                    border: currentSymptomList.length > 0 ? "1px solid #5eead4" : "1px solid #e2e8f0",
+                    padding: "0.16rem 0.54rem",
                     borderRadius: "999px",
                   }}
                 >
-                  증상 {currentSymptomList.length}개
+                  🩺 증상 {currentSymptomList.length}개
                 </span>
                 <span
                   style={{
-                    color: currentMedList.length > 0 ? "#0369a1" : "#64748b",
-                    background: currentMedList.length > 0 ? "#f0f9ff" : "#ffffff",
-                    border: "1px solid #bae6fd",
-                    padding: "0.14rem 0.48rem",
+                    color: currentMedList.length > 0 ? "#0f766e" : "#64748b",
+                    background: currentMedList.length > 0 ? "#ffffff" : "#f8fafc",
+                    border: currentMedList.length > 0 ? "1px solid #5eead4" : "1px solid #e2e8f0",
+                    padding: "0.16rem 0.54rem",
                     borderRadius: "999px",
                   }}
                 >
-                  약품 {currentMedList.length}종
+                  💊 약품 {currentMedList.length}종
                 </span>
                 <span
                   style={{
-                    color: imageFile ? "#15803d" : "#64748b",
-                    background: imageFile ? "#f0fdf4" : "#ffffff",
-                    border: imageFile ? "1px solid #bbf7d0" : "1px solid #e2e8f0",
-                    padding: "0.14rem 0.48rem",
+                    color: imageFile ? "#0f766e" : "#64748b",
+                    background: imageFile ? "#ffffff" : "#f8fafc",
+                    border: imageFile ? "1px solid #5eead4" : "1px solid #e2e8f0",
+                    padding: "0.16rem 0.54rem",
                     borderRadius: "999px",
                   }}
                 >
@@ -1832,7 +2077,9 @@ export default function App() {
 
               <form onSubmit={handleSubmitAnalysis}>
                 <div className="form-group">
-                  <label className="form-label">병변 발생 부위</label>
+                  <label className="form-label" style={{ fontSize: "0.79rem", fontWeight: 700, color: "#1e293b" }}>
+                    병변 발생 부위
+                  </label>
                   <select className="form-control" value={bodyPart} onChange={(e) => setBodyPart(e.target.value)}>
                     <option value="FACE">얼굴 (FACE) - 민감 부위</option>
                     <option value="NECK">목·귀 주변 (NECK)</option>
@@ -1844,33 +2091,44 @@ export default function App() {
                 </div>
 
                 <div className="form-group">
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.35rem" }}>
-                    <label className="form-label" style={{ margin: 0 }}>발병 시기 (경과 기간)</label>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.38rem" }}>
+                    <label className="form-label" style={{ margin: 0, fontSize: "0.79rem", fontWeight: 700, color: "#1e293b" }}>
+                      발병 시기 (경과 기간)
+                    </label>
                     {onsetDuration && (
-                      <span style={{ fontSize: "0.72rem", fontWeight: 700, color: "#0d6efd" }}>
+                      <span
+                        style={{
+                          fontSize: "0.7rem",
+                          fontWeight: 800,
+                          color: "#0f766e",
+                          background: "#f0fdfa",
+                          border: "1px solid #99f6e4",
+                          borderRadius: "999px",
+                          padding: "0.1rem 0.48rem",
+                        }}
+                      >
                         {onsetDuration}
                       </span>
                     )}
                   </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "0.35rem" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "0.38rem" }}>
                     {ONSET_DURATION_OPTIONS.map((opt) => {
                       const isSelected = onsetDuration === opt.value;
                       return (
                         <button
                           key={opt.value}
                           type="button"
+                          className="mg-intake-pill-btn"
                           onClick={() => setOnsetDuration((prev) => (prev === opt.value ? "" : opt.value))}
                           style={{
-                            border: isSelected ? "1px solid #0d6efd" : "1px solid #cbd5e1",
-                            background: isSelected ? "#eff6ff" : "#f8fafc",
-                            color: isSelected ? "#0d6efd" : "#475569",
-                            borderRadius: "8px",
-                            padding: "0.32rem 0.45rem",
+                            border: isSelected ? "1.5px solid #0f766e" : "1px solid #cbd5e1",
+                            background: isSelected ? "#f0fdfa" : "#ffffff",
+                            color: isSelected ? "#0f766e" : "#475569",
+                            padding: "0.36rem 0.48rem",
                             fontSize: "0.74rem",
-                            fontWeight: 700,
-                            cursor: "pointer",
                             textAlign: "center",
                             whiteSpace: "nowrap",
+                            boxShadow: isSelected ? "0 2px 6px rgba(15, 118, 110, 0.12)" : "none",
                           }}
                         >
                           {isSelected ? `✓ ${opt.label}` : opt.label}
@@ -1881,7 +2139,9 @@ export default function App() {
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label">주요 자각 증상 (쉼표 구분)</label>
+                  <label className="form-label" style={{ fontSize: "0.79rem", fontWeight: 700, color: "#1e293b" }}>
+                    주요 자각 증상 (쉼표 구분)
+                  </label>
                   <input
                     className="form-control"
                     type="text"
@@ -1890,24 +2150,25 @@ export default function App() {
                     onChange={(e) => setSymptoms(e.target.value)}
                   />
 
-                  <span className="mg-chip-hint">자주 나타나는 증상 빠른 선택 (클릭 시 추가·해제)</span>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "0.32rem" }}>
+                  <span className="mg-chip-hint" style={{ marginTop: "0.42rem", display: "block" }}>
+                    자주 나타나는 증상 빠른 선택 (클릭 시 추가·해제)
+                  </span>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "0.35rem" }}>
                     {QUICK_SYMPTOM_CHIPS.map((sym) => {
                       const isSelected = currentSymptomList.includes(sym);
                       return (
                         <button
                           key={sym}
                           type="button"
+                          className="mg-intake-pill-btn"
                           onClick={() => handleQuickAddSymptomChip(sym)}
                           style={{
-                            border: isSelected ? "1px solid #0d6efd" : "1px solid #cbd5e1",
-                            background: isSelected ? "#eff6ff" : "#f8fafc",
-                            color: isSelected ? "#0d6efd" : "#475569",
-                            borderRadius: "8px",
-                            padding: "0.28rem 0.25rem",
+                            border: isSelected ? "1.5px solid #0f766e" : "1px solid #cbd5e1",
+                            background: isSelected ? "#f0fdfa" : "#ffffff",
+                            color: isSelected ? "#0f766e" : "#475569",
+                            padding: "0.32rem 0.28rem",
                             fontSize: "0.71rem",
-                            fontWeight: 600,
-                            cursor: "pointer",
+                            fontWeight: isSelected ? 700 : 600,
                             textAlign: "center",
                             whiteSpace: "nowrap",
                             overflow: "hidden",
@@ -1921,73 +2182,121 @@ export default function App() {
                   </div>
                 </div>
 
-                <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem", marginBottom: "0.85rem" }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: "0.62rem", marginBottom: "0.9rem" }}>
                   {[
                     {
                       title: "가려움 정도",
                       score: Number(itchScore) || 0,
                       setter: setItchScore,
                       options: ITCH_STAGE_OPTIONS,
-                      accentColor: Number(itchScore) >= 8 ? "#d97706" : "#0d6efd",
-                      softBg: Number(itchScore) >= 8 ? "#fffbeb" : "#eff6ff",
-                      borderColor: Number(itchScore) >= 8 ? "#fde68a" : "#bfdbfe",
+                      isPain: false,
                     },
                     {
                       title: "통증 · 쓰라림",
                       score: Number(painScore) || 0,
                       setter: setPainScore,
                       options: PAIN_STAGE_OPTIONS,
-                      accentColor: Number(painScore) >= 8 ? "#dc2626" : "#0d6efd",
-                      softBg: Number(painScore) >= 8 ? "#fef2f2" : "#eff6ff",
-                      borderColor: Number(painScore) >= 8 ? "#fecaca" : "#bfdbfe",
+                      isPain: true,
                     },
                   ].map((group) => {
                     const activeOpt =
                       group.options.find((o) => group.score >= o.min && group.score <= o.max) ||
                       group.options[0];
+
+                    const getStageTheme = (val) => {
+                      if (val === 0) {
+                        return {
+                          main: "#475569",
+                          softBg: "#f8fafc",
+                          border: "#e2e8f0",
+                        };
+                      }
+                      if (val <= 3) {
+                        return {
+                          main: "#0f766e",
+                          softBg: "#f0fdfa",
+                          border: "#99f6e4",
+                        };
+                      }
+                      if (val <= 5) {
+                        return {
+                          main: "#0284c7",
+                          softBg: "#f0f9ff",
+                          border: "#bae6fd",
+                        };
+                      }
+                      if (val <= 7) {
+                        return {
+                          main: "#d97706",
+                          softBg: "#fffbeb",
+                          border: "#fde68a",
+                        };
+                      }
+                      return group.isPain
+                        ? {
+                            main: "#dc2626",
+                            softBg: "#fef2f2",
+                            border: "#fecaca",
+                          }
+                        : {
+                            main: "#ea580c",
+                            softBg: "#fff7ed",
+                            border: "#fed7aa",
+                          };
+                    };
+
+                    const currentTheme = getStageTheme(group.score);
+
                     return (
                       <div
                         key={group.title}
                         style={{
-                          background: "#f8fafc",
+                          background: "#ffffff",
                           border: "1px solid #e2e8f0",
-                          borderRadius: "10px",
-                          padding: "0.55rem 0.65rem",
+                          borderRadius: "11px",
+                          padding: "0.62rem 0.68rem",
+                          boxShadow: "0 2px 6px rgba(15, 23, 42, 0.02)",
                         }}
                       >
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.38rem" }}>
-                          <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "#1e293b" }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.42rem" }}>
+                          <span style={{ fontSize: "0.79rem", fontWeight: 700, color: "#1e293b" }}>
                             {group.title}
                           </span>
-                          <span style={{ fontSize: "0.72rem", fontWeight: 800, color: group.accentColor }}>
+                          <span
+                            style={{
+                              fontSize: "0.71rem",
+                              fontWeight: 800,
+                              color: currentTheme.main,
+                              background: currentTheme.softBg,
+                              border: `1px solid ${currentTheme.border}`,
+                              borderRadius: "999px",
+                              padding: "0.1rem 0.5rem",
+                            }}
+                          >
                             {activeOpt.stage} ({group.score}/10)
                           </span>
                         </div>
 
-                        <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: "0.26rem", marginBottom: "0.38rem" }}>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: "0.28rem", marginBottom: "0.42rem" }}>
                           {group.options.map((opt) => {
                             const isSelected = activeOpt.value === opt.value;
-                            const isDanger = opt.value >= 8;
-                            const btnColor = isDanger
-                              ? group.title.includes("통증")
-                                ? "#dc2626"
-                                : "#d97706"
-                              : "#0d6efd";
+                            const optTheme = getStageTheme(opt.value);
                             return (
                               <button
                                 key={opt.value}
                                 type="button"
                                 onClick={() => group.setter(opt.value)}
                                 style={{
-                                  padding: "0.32rem 0.15rem",
+                                  padding: "0.34rem 0.15rem",
                                   borderRadius: "7px",
-                                  border: isSelected ? `1.5px solid ${btnColor}` : "1px solid #cbd5e1",
-                                  background: isSelected ? btnColor : "#ffffff",
+                                  border: isSelected ? `1.5px solid ${optTheme.main}` : "1px solid #cbd5e1",
+                                  background: isSelected ? optTheme.main : "#f8fafc",
                                   color: isSelected ? "#ffffff" : "#475569",
                                   fontSize: "0.73rem",
                                   fontWeight: isSelected ? 800 : 600,
                                   cursor: "pointer",
                                   whiteSpace: "nowrap",
+                                  transition: "all 0.13s ease",
                                 }}
                               >
                                 {opt.stage}
@@ -1998,14 +2307,14 @@ export default function App() {
 
                         <div
                           style={{
-                            fontSize: "0.74rem",
+                            fontSize: "0.73rem",
                             fontWeight: 600,
                             color: "#334155",
-                            background: group.softBg,
-                            border: `1px solid ${group.borderColor}`,
-                            borderRadius: "7px",
-                            padding: "0.32rem 0.52rem",
-                            lineHeight: 1.35,
+                            background: currentTheme.softBg,
+                            border: `1px solid ${currentTheme.border}`,
+                            borderRadius: "8px",
+                            padding: "0.36rem 0.55rem",
+                            lineHeight: 1.38,
                             wordBreak: "keep-all",
                           }}
                         >
@@ -2017,13 +2326,21 @@ export default function App() {
                 </div>
 
                 <div className="form-group">
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.38rem" }}>
-                    <label className="form-label" style={{ margin: 0 }}>처방/보유 의약품</label>
-                    <div style={{ display: "flex", gap: "0.3rem" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.4rem" }}>
+                    <label className="form-label" style={{ margin: 0, fontSize: "0.79rem", fontWeight: 700, color: "#1e293b" }}>
+                      처방/보유 의약품
+                    </label>
+                    <div style={{ display: "flex", gap: "0.32rem" }}>
                       <button
                         type="button"
-                        className="btn-outline"
-                        style={{ fontSize: "0.73rem", padding: "0.22rem 0.5rem", color: "#475569", borderColor: "#cbd5e1" }}
+                        className="mg-intake-pill-btn"
+                        style={{
+                          fontSize: "0.72rem",
+                          padding: "0.24rem 0.54rem",
+                          background: "#ffffff",
+                          color: "#475569",
+                          border: "1px solid #cbd5e1",
+                        }}
                         onClick={() => setActiveTab("drugs")}
                         title="27종 의약품 성분·장단점 백과사전 열기"
                       >
@@ -2031,8 +2348,14 @@ export default function App() {
                       </button>
                       <button
                         type="button"
-                        className="btn-outline"
-                        style={{ fontSize: "0.73rem", padding: "0.22rem 0.52rem", color: "#0d6efd", borderColor: "#bfdbfe" }}
+                        className="mg-intake-pill-btn"
+                        style={{
+                          fontSize: "0.72rem",
+                          padding: "0.24rem 0.56rem",
+                          background: "#f0fdfa",
+                          color: "#0f766e",
+                          border: "1px solid #99f6e4",
+                        }}
                         onClick={() => ocrInputRef.current?.click()}
                         disabled={ocrLoading}
                       >
@@ -2058,23 +2381,23 @@ export default function App() {
 
                   <div
                     style={{
-                      marginTop: "0.42rem",
-                      padding: "0.42rem 0.58rem",
-                      borderRadius: "8px",
-                      background: smartHints.isAcuteBlocked ? "#fef2f2" : "#f0fdf4",
-                      border: smartHints.isAcuteBlocked ? "1px solid #fecaca" : "1px solid #bbf7d0",
+                      marginTop: "0.45rem",
+                      padding: "0.48rem 0.62rem",
+                      borderRadius: "9px",
+                      background: smartHints.isAcuteBlocked ? "#fef2f2" : "#f0fdfa",
+                      border: smartHints.isAcuteBlocked ? "1px solid #fecaca" : "1px solid #99f6e4",
                       display: "flex",
                       justifyContent: "space-between",
                       alignItems: "center",
-                      gap: "0.45rem",
+                      gap: "0.48rem",
                     }}
                   >
                     <span
                       style={{
                         fontSize: "0.72rem",
                         fontWeight: 600,
-                        color: smartHints.isAcuteBlocked ? "#991b1b" : "#166534",
-                        lineHeight: 1.35,
+                        color: smartHints.isAcuteBlocked ? "#991b1b" : "#115e59",
+                        lineHeight: 1.38,
                         wordBreak: "keep-all",
                       }}
                     >
@@ -2087,10 +2410,12 @@ export default function App() {
                         style={{
                           flexShrink: 0,
                           border: "none",
-                          background: smartHints.isAcuteBlocked ? "#dc2626" : "#16a34a",
+                          background: smartHints.isAcuteBlocked
+                            ? "#dc2626"
+                            : "linear-gradient(135deg, #0d6efd 0%, #0f766e 100%)",
                           color: "#ffffff",
-                          borderRadius: "6px",
-                          padding: "0.26rem 0.5rem",
+                          borderRadius: "7px",
+                          padding: "0.28rem 0.56rem",
                           fontSize: "0.7rem",
                           fontWeight: 700,
                           cursor: "pointer",
@@ -2102,7 +2427,7 @@ export default function App() {
                     )}
                   </div>
 
-                  <div style={{ display: "flex", gap: "0.28rem", flexWrap: "wrap", marginTop: "0.45rem", marginBottom: "0.38rem" }}>
+                  <div style={{ display: "flex", gap: "0.3rem", flexWrap: "wrap", marginTop: "0.5rem", marginBottom: "0.42rem" }}>
                     {[
                       { id: "ALL", label: `전체 (${QUICK_MED_CHIPS.length})` },
                       { id: "STEROID", label: "스테로이드" },
@@ -2119,11 +2444,11 @@ export default function App() {
                             setShowAllMedChips(false);
                           }}
                           style={{
-                            border: active ? "1px solid #0d6efd" : "1px solid #e2e8f0",
-                            background: active ? "#eff6ff" : "#f8fafc",
-                            color: active ? "#0d6efd" : "#64748b",
-                            borderRadius: "6px",
-                            padding: "0.18rem 0.46rem",
+                            border: active ? "1px solid #0f766e" : "1px solid #e2e8f0",
+                            background: active ? "#f0fdfa" : "#f8fafc",
+                            color: active ? "#0f766e" : "#64748b",
+                            borderRadius: "999px",
+                            padding: "0.2rem 0.52rem",
                             fontSize: "0.7rem",
                             fontWeight: 700,
                             cursor: "pointer",
@@ -2135,7 +2460,7 @@ export default function App() {
                     })}
                   </div>
 
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "0.32rem" }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "0.34rem" }}>
                     {displayedMedChips.map((item) => {
                       const med = item.name;
                       const isSelected = currentMedList.includes(med);
@@ -2147,33 +2472,33 @@ export default function App() {
                       let textStyle = "#334155";
 
                       if (isSelected) {
-                        borderStyle = cautionLabel ? "1.5px solid #dc2626" : "1px solid #0d6efd";
-                        bgStyle = cautionLabel ? "#dc2626" : "#0d6efd";
+                        borderStyle = cautionLabel ? "1.5px solid #dc2626" : "1.5px solid #0f766e";
+                        bgStyle = cautionLabel ? "#dc2626" : "#0f766e";
                         textStyle = "#ffffff";
                       } else if (cautionLabel) {
                         borderStyle = "1px solid #fca5a5";
                         bgStyle = "#fef2f2";
                         textStyle = "#b91c1c";
                       } else if (isRecommended) {
-                        borderStyle = "1.5px solid #22c55e";
-                        bgStyle = "#f0fdf4";
-                        textStyle = "#15803d";
+                        borderStyle = "1.5px solid #5eead4";
+                        bgStyle = "#f0fdfa";
+                        textStyle = "#0f766e";
                       }
 
                       return (
                         <button
                           key={med}
                           type="button"
+                          className="mg-intake-pill-btn"
                           onClick={() => handleQuickAddMedicationChip(med)}
                           style={{
                             border: borderStyle,
                             background: bgStyle,
                             color: textStyle,
                             borderRadius: "999px",
-                            padding: "0.22rem 0.55rem",
+                            padding: "0.24rem 0.58rem",
                             fontSize: "0.72rem",
                             fontWeight: isSelected || isRecommended ? 700 : 600,
-                            cursor: "pointer",
                             display: "inline-flex",
                             alignItems: "center",
                             gap: "0.24rem",
@@ -2200,13 +2525,13 @@ export default function App() {
                       type="button"
                       onClick={() => setShowAllMedChips((prev) => !prev)}
                       style={{
-                        marginTop: "0.42rem",
+                        marginTop: "0.46rem",
                         width: "100%",
-                        border: "1px dashed #cbd5e1",
+                        border: "1px dashed #99f6e4",
                         background: "#f8fafc",
-                        color: "#475569",
-                        borderRadius: "8px",
-                        padding: "0.28rem 0.5rem",
+                        color: "#0f766e",
+                        borderRadius: "9px",
+                        padding: "0.32rem 0.5rem",
                         fontSize: "0.72rem",
                         fontWeight: 700,
                         cursor: "pointer",
@@ -2229,60 +2554,117 @@ export default function App() {
                       justifyContent: "space-between",
                       alignItems: "center",
                       gap: "0.4rem",
-                      background: "#f8fafc",
-                      border: "1px solid #e2e8f0",
+                      background: "linear-gradient(135deg, #f8fbff 0%, #f0fdfa 100%)",
+                      border: "1px solid #ccfbf1",
                       borderRadius: "10px",
-                      padding: "0.52rem 0.75rem",
-                      fontSize: "0.8rem",
+                      padding: "0.54rem 0.75rem",
+                      fontSize: "0.79rem",
                       fontWeight: 700,
-                      color: "#334155",
+                      color: "#1e293b",
                       cursor: "pointer",
                     }}
                   >
                     <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                       🧬 알레르기 · 기저질환 · 상세 메모
                       {(selectedAllergies.length + selectedConditions.length) > 0 && (
-                        <span style={{ marginLeft: "0.35rem", color: "#0d6efd" }}>
+                        <span style={{ marginLeft: "0.35rem", color: "#0f766e", fontWeight: 800 }}>
                           ({selectedAllergies.length + selectedConditions.length}개)
                         </span>
                       )}
                     </span>
-                    <span style={{ whiteSpace: "nowrap", flexShrink: 0 }}>{showExtraIntake ? "▲ 접기" : "▼ 펼치기"}</span>
+                    <span
+                      style={{
+                        whiteSpace: "nowrap",
+                        flexShrink: 0,
+                        fontSize: "0.72rem",
+                        color: "#0f766e",
+                        background: "#ffffff",
+                        border: "1px solid #99f6e4",
+                        borderRadius: "999px",
+                        padding: "0.12rem 0.5rem",
+                      }}
+                    >
+                      {showExtraIntake ? "▲ 접기" : "▼ 펼치기"}
+                    </span>
                   </button>
 
                   {showExtraIntake && (
-                    <div style={{ marginTop: "0.6rem", padding: "0.75rem", background: "#f8fafc", borderRadius: "10px", border: "1px solid #e2e8f0" }}>
-                      <div style={{ fontSize: "0.78rem", fontWeight: 700, marginBottom: "0.35rem", color: "#475569" }}>약물 알레르기 이력</div>
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginBottom: "0.7rem" }}>
-                        {ALLERGY_OPTIONS.map((item) => (
-                          <label key={item} style={{ fontSize: "0.76rem", background: "#fff", border: "1px solid #cbd5e1", borderRadius: "8px", padding: "0.25rem 0.5rem", cursor: "pointer" }}>
-                            <input
-                              type="checkbox"
-                              checked={selectedAllergies.includes(item)}
-                              onChange={() => toggleAllergy(item)}
-                              style={{ marginRight: "0.3rem" }}
-                            />
-                            {item}
-                          </label>
-                        ))}
+                    <div
+                      style={{
+                        marginTop: "0.55rem",
+                        padding: "0.75rem",
+                        background: "#f8fafc",
+                        borderRadius: "10px",
+                        border: "1px solid #e2e8f0",
+                      }}
+                    >
+                      <div style={{ fontSize: "0.77rem", fontWeight: 700, marginBottom: "0.38rem", color: "#334155" }}>
+                        약물 알레르기 이력
+                      </div>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginBottom: "0.72rem" }}>
+                        {ALLERGY_OPTIONS.map((item) => {
+                          const checked = selectedAllergies.includes(item);
+                          return (
+                            <label
+                              key={item}
+                              style={{
+                                fontSize: "0.75rem",
+                                fontWeight: checked ? 700 : 500,
+                                background: checked ? "#f0fdfa" : "#ffffff",
+                                color: checked ? "#0f766e" : "#334155",
+                                border: checked ? "1px solid #5eead4" : "1px solid #cbd5e1",
+                                borderRadius: "8px",
+                                padding: "0.26rem 0.52rem",
+                                cursor: "pointer",
+                              }}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleAllergy(item)}
+                                style={{ marginRight: "0.3rem" }}
+                              />
+                              {item}
+                            </label>
+                          );
+                        })}
                       </div>
 
-                      <div style={{ fontSize: "0.78rem", fontWeight: 700, marginBottom: "0.35rem", color: "#475569" }}>기저질환 및 특수 상태</div>
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginBottom: "0.7rem" }}>
-                        {CONDITION_OPTIONS.map((cond) => (
-                          <label key={cond.code} style={{ fontSize: "0.76rem", background: "#fff", border: "1px solid #cbd5e1", borderRadius: "8px", padding: "0.25rem 0.5rem", cursor: "pointer" }}>
-                            <input
-                              type="checkbox"
-                              checked={selectedConditions.includes(cond.code)}
-                              onChange={() => toggleCondition(cond.code)}
-                              style={{ marginRight: "0.3rem" }}
-                            />
-                            {cond.label}
-                          </label>
-                        ))}
+                      <div style={{ fontSize: "0.77rem", fontWeight: 700, marginBottom: "0.38rem", color: "#334155" }}>
+                        기저질환 및 특수 상태
+                      </div>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginBottom: "0.72rem" }}>
+                        {CONDITION_OPTIONS.map((cond) => {
+                          const checked = selectedConditions.includes(cond.code);
+                          return (
+                            <label
+                              key={cond.code}
+                              style={{
+                                fontSize: "0.75rem",
+                                fontWeight: checked ? 700 : 500,
+                                background: checked ? "#f0fdfa" : "#ffffff",
+                                color: checked ? "#0f766e" : "#334155",
+                                border: checked ? "1px solid #5eead4" : "1px solid #cbd5e1",
+                                borderRadius: "8px",
+                                padding: "0.26rem 0.52rem",
+                                cursor: "pointer",
+                              }}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleCondition(cond.code)}
+                                style={{ marginRight: "0.3rem" }}
+                              />
+                              {cond.label}
+                            </label>
+                          );
+                        })}
                       </div>
 
-                      <div style={{ fontSize: "0.78rem", fontWeight: 700, marginBottom: "0.3rem", color: "#475569" }}>추가 특이사항 메모</div>
+                      <div style={{ fontSize: "0.77rem", fontWeight: 700, marginBottom: "0.32rem", color: "#334155" }}>
+                        추가 특이사항 메모
+                      </div>
                       <textarea
                         className="form-control"
                         rows={2}
@@ -2295,17 +2677,25 @@ export default function App() {
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label">실제 병변 사진 파일 첨부</label>
-                  <label className="upload-dropzone" style={{ display: "block", wordBreak: "keep-all" }}>
+                  <label className="form-label" style={{ fontSize: "0.79rem", fontWeight: 700, color: "#1e293b" }}>
+                    실제 병변 사진 파일 첨부
+                  </label>
+                  <label className="upload-dropzone mg-intake-dropzone">
                     {imagePreviewUrl ? (
                       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.75rem" }}>
                         <img
                           src={imagePreviewUrl}
                           alt="병변 미리보기"
-                          style={{ width: "54px", height: "54px", objectFit: "cover", borderRadius: "8px", border: "1px solid #cbd5e1" }}
+                          style={{
+                            width: "56px",
+                            height: "56px",
+                            objectFit: "cover",
+                            borderRadius: "10px",
+                            border: "1.5px solid #5eead4",
+                          }}
                         />
                         <div style={{ textAlign: "left", flex: 1, minWidth: 0 }}>
-                          <div style={{ fontWeight: 700, color: "#0d6efd", fontSize: "0.84rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          <div style={{ fontWeight: 700, color: "#0f766e", fontSize: "0.84rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                             {imageFile?.name}
                           </div>
                           <div style={{ fontSize: "0.73rem", color: "#64748b", marginTop: "0.15rem" }}>
@@ -2322,11 +2712,11 @@ export default function App() {
                           }}
                           style={{
                             border: "1px solid #fecaca",
-                            background: "#fff",
+                            background: "#ffffff",
                             color: "#dc2626",
                             borderRadius: "8px",
-                            padding: "0.28rem 0.55rem",
-                            fontSize: "0.75rem",
+                            padding: "0.3rem 0.56rem",
+                            fontSize: "0.74rem",
                             fontWeight: 700,
                             cursor: "pointer",
                             flexShrink: 0,
@@ -2336,21 +2726,35 @@ export default function App() {
                         </button>
                       </div>
                     ) : (
-                      <>
-                        <div style={{ fontSize: "1.2rem", marginBottom: "0.2rem" }}>📷</div>
-                        <div style={{ fontWeight: 700, color: "#0d6efd", fontSize: "0.84rem" }}>
-                          {/* ① 안내 문구 교체 */}
+                      <div style={{ textAlign: "center" }}>
+                        <div
+                          style={{
+                            width: "36px",
+                            height: "36px",
+                            margin: "0 auto 0.35rem",
+                            borderRadius: "50%",
+                            background: "#ffffff",
+                            border: "1px solid #99f6e4",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            fontSize: "1.05rem",
+                            boxShadow: "0 2px 6px rgba(15, 118, 110, 0.08)",
+                          }}
+                        >
+                          📷
+                        </div>
+                        <div style={{ fontWeight: 700, color: "#0f766e", fontSize: "0.83rem" }}>
                           클릭하여 피부 병변 사진 선택 (JPG, PNG, WebP · 최대 10MB)
                         </div>
-                        <div style={{ fontSize: "0.74rem", color: "#64748b", marginTop: "0.15rem" }}>
+                        <div style={{ fontSize: "0.73rem", color: "#64748b", marginTop: "0.18rem" }}>
                           미첨부 시 입력된 증상·문진 데이터 기반으로 분석됩니다
                         </div>
-                      </>
+                      </div>
                     )}
                     <input
                       ref={lesionInputRef}
                       type="file"
-                      /* ② accept 속성 교체 */
                       accept="image/jpeg,image/png,image/webp"
                       style={{ display: "none" }}
                       onChange={handleImageChange}
@@ -2359,16 +2763,16 @@ export default function App() {
 
                   <div
                     style={{
-                      marginTop: "0.45rem",
+                      marginTop: "0.48rem",
                       display: "flex",
                       alignItems: "center",
-                      gap: "0.4rem",
-                      background: "#f0fdf4",
-                      border: "1px solid #bbf7d0",
-                      borderRadius: "8px",
-                      padding: "0.42rem 0.62rem",
+                      gap: "0.42rem",
+                      background: "#f0fdfa",
+                      border: "1px solid #ccfbf1",
+                      borderRadius: "9px",
+                      padding: "0.45rem 0.65rem",
                       fontSize: "0.73rem",
-                      color: "#166534",
+                      color: "#115e59",
                       lineHeight: 1.4,
                       wordBreak: "keep-all",
                     }}
@@ -2382,7 +2786,19 @@ export default function App() {
                 </div>
 
                 {sampleNotice && (
-                  <div style={{ marginBottom: "0.65rem", padding: "0.55rem 0.75rem", background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: "8px", fontSize: "0.78rem", color: "#1d4ed8", fontWeight: 600, wordBreak: "keep-all" }}>
+                  <div
+                    style={{
+                      marginBottom: "0.68rem",
+                      padding: "0.55rem 0.75rem",
+                      background: "#f0fdfa",
+                      border: "1px solid #5eead4",
+                      borderRadius: "9px",
+                      fontSize: "0.77rem",
+                      color: "#0f766e",
+                      fontWeight: 700,
+                      wordBreak: "keep-all",
+                    }}
+                  >
                     ✨ {sampleNotice}
                   </div>
                 )}
@@ -2391,17 +2807,18 @@ export default function App() {
                   style={{
                     display: "flex",
                     alignItems: "flex-start",
-                    gap: "0.45rem",
-                    marginBottom: "0.65rem",
-                    padding: "0.52rem 0.65rem",
-                    background: agreedConsent ? "#f0fdf4" : "#f8fafc",
-                    border: agreedConsent ? "1px solid #bbf7d0" : "1px solid #cbd5e1",
-                    borderRadius: "8px",
+                    gap: "0.48rem",
+                    marginBottom: "0.72rem",
+                    padding: "0.55rem 0.68rem",
+                    background: agreedConsent ? "#f0fdfa" : "#f8fafc",
+                    border: agreedConsent ? "1px solid #5eead4" : "1px solid #cbd5e1",
+                    borderRadius: "9px",
                     fontSize: "0.74rem",
                     color: "#334155",
-                    lineHeight: 1.4,
+                    lineHeight: 1.42,
                     cursor: "pointer",
                     wordBreak: "keep-all",
+                    transition: "all 0.14s ease",
                   }}
                 >
                   <input
@@ -2411,12 +2828,12 @@ export default function App() {
                     style={{ marginTop: "0.18rem", flexShrink: 0 }}
                   />
                   <span>
-                    <strong style={{ color: agreedConsent ? "#15803d" : "#0d6efd" }}>[필수]</strong>{" "}
+                    <strong style={{ color: "#0f766e" }}>[필수]</strong>{" "}
                     입력한 증상·병변 사진의 AI 분석 활용 및 본 결과가 참고용(의학적 진단 대체 불가)임에 동의합니다.
                   </span>
                 </label>
 
-                <button type="submit" className="btn-primary" disabled={isSubmitting}>
+                <button type="submit" className="mg-intake-submit-btn" disabled={isSubmitting}>
                   {isSubmitting ? "⏳ AI 정밀 스크리닝 분석 중..." : "🔍 AI 스크리닝 및 복약 가이드 분석 시작"}
                 </button>
               </form>
@@ -2450,9 +2867,9 @@ export default function App() {
                   <div
                     className="card no-print"
                     style={{
-                      padding: "0.78rem 1.1rem",
-                      background: "#f0fdf4",
-                      border: "1px solid #bbf7d0",
+                      padding: "0.82rem 1.12rem",
+                      background: "linear-gradient(135deg, #f8fbff 0%, #f0fdfa 100%)",
+                      border: "1px solid #99f6e4",
                       display: "flex",
                       justifyContent: "space-between",
                       alignItems: "center",
@@ -2460,13 +2877,13 @@ export default function App() {
                       gap: "0.5rem",
                     }}
                   >
-                    <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.86rem", color: "#166534", fontWeight: 700 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.86rem", color: "#115e59", fontWeight: 700 }}>
                       <span>✅</span>
                       <span>{taskStatus.message || "AI 스크리닝 및 맞춤형 복약 가이드 생성이 완료되었습니다."}</span>
                     </div>
                     <span
                       className="badge-pill"
-                      style={{ background: "#dcfce7", color: "#15803d", border: "1px solid #86efac" }}
+                      style={{ background: "#ccfbf1", color: "#0f766e", border: "1px solid #5eead4" }}
                     >
                       분석 완료
                     </span>
@@ -2482,7 +2899,7 @@ export default function App() {
                       ? { background: "#fef2f2", border: "1px solid #fecaca" }
                       : isLowConf
                         ? { background: "#fffbeb", border: "1px solid #fde68a" }
-                        : undefined
+                        : { background: "linear-gradient(135deg, #f8fbff 0%, #f0fdfa 100%)", border: "1px solid #ccfbf1" }
                   }
                 >
                   <div className="progress-header">
@@ -2493,16 +2910,29 @@ export default function App() {
                           ? "⚠️ 병변 판독 신뢰도 주의"
                           : "🔬 AI 피부 스크리닝 · 복약 가이드 생성 중"}
                     </strong>
-                    <span className={`badge-pill ${isFailed ? "badge-danger" : isLowConf ? "badge-warn" : "badge-info"}`}>
+                    <span
+                      className={`badge-pill ${isFailed ? "badge-danger" : isLowConf ? "badge-warn" : ""}`}
+                      style={
+                        !isFailed && !isLowConf
+                          ? { background: "#ffffff", color: "#0f766e", border: "1px solid #99f6e4" }
+                          : undefined
+                      }
+                    >
                       {isFailed ? "오류 발생" : isLowConf ? "재촬영 권장" : `진행 중 · ${pct}%`}
                     </span>
                   </div>
                   {!isFailed && !isLowConf && (
                     <div className="progress-track">
-                      <div className="progress-fill" style={{ width: `${pct}%` }} />
+                      <div
+                        className="progress-fill"
+                        style={{
+                          width: `${pct}%`,
+                          background: "linear-gradient(90deg, #0d6efd 0%, #0f766e 100%)",
+                        }}
+                      />
                     </div>
                   )}
-                  <div className="form-hint" style={{ marginTop: "0.45rem", color: isFailed ? "#991b1b" : undefined }}>
+                  <div className="form-hint" style={{ marginTop: "0.45rem", color: isFailed ? "#991b1b" : "#475569" }}>
                     {taskStatus.message}
                   </div>
                 </div>
@@ -2510,7 +2940,7 @@ export default function App() {
             })()}
 
             {isSubmitting && !report && (
-              <div className="card no-print">
+              <div className="card no-print" style={{ border: "1px solid #ccfbf1" }}>
                 <div className="mg-skeleton" style={{ height: "22px", width: "42%", marginBottom: "0.75rem" }} />
                 <div className="mg-skeleton" style={{ height: "130px", marginBottom: "0.75rem" }} />
                 <div className="mg-skeleton" style={{ height: "64px" }} />
@@ -2534,7 +2964,7 @@ export default function App() {
                 <div className="mg-print-sheet-header">
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "1rem" }}>
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: "0.74rem", fontWeight: 800, color: "#0d6efd", marginBottom: "0.2rem" }}>
+                      <div style={{ fontSize: "0.74rem", fontWeight: 800, color: "#0f766e", marginBottom: "0.2rem" }}>
                         MediGuide AI · 임상 의사결정 보조(CDSS) 참고 리포트
                       </div>
                       <h2 style={{ margin: "0 0 0.45rem 0", fontSize: "1.18rem", color: "#0f172a" }}>
@@ -2603,7 +3033,11 @@ export default function App() {
                   </div>
                 </div>
 
-                <EmergencyTriageBanner triage={report.triage} />
+                <EmergencyTriageBanner
+                  symptoms={symptoms}
+                  userMemo={clinicalNote}
+                  painScore={painScore}
+                />
 
                 {showFallbackUrgentBanner && (
                   <div className="alert-box alert-danger" style={{ wordBreak: "keep-all" }}>
@@ -2625,8 +3059,21 @@ export default function App() {
                   </div>
                 ))}
 
-                <div className="card no-print">
-                  <div style={{ fontWeight: 800, fontSize: "0.94rem", marginBottom: "0.35rem" }}>🏥 진료 준비 및 가족 공유 도구</div>
+                <div className="card no-print" style={{ wordBreak: "keep-all" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.48rem", marginBottom: "0.42rem" }}>
+                    <span
+                      style={{
+                        width: "4px",
+                        height: "17px",
+                        borderRadius: "999px",
+                        background: "linear-gradient(180deg, #0d6efd 0%, #0f766e 100%)",
+                        display: "inline-block",
+                      }}
+                    />
+                    <div style={{ fontWeight: 800, fontSize: "0.95rem", color: "#0f172a" }}>
+                      🏥 진료 준비 및 가족 공유 도구
+                    </div>
+                  </div>
 
                   {personalCondWarnings.length > 0 && (
                     <div style={{ marginBottom: "0.65rem" }}>
@@ -2715,9 +3162,23 @@ export default function App() {
                   </div>
 
                   {shareLinkInfo && (
-                    <div style={{ marginTop: "0.75rem", padding: "0.75rem 0.9rem", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: "10px", fontSize: "0.82rem", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
+                    <div
+                      style={{
+                        marginTop: "0.75rem",
+                        padding: "0.78rem 0.95rem",
+                        background: "linear-gradient(135deg, #f8fbff 0%, #f0fdfa 100%)",
+                        border: "1px solid #99f6e4",
+                        borderRadius: "11px",
+                        fontSize: "0.82rem",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: "0.75rem",
+                        flexWrap: "wrap",
+                      }}
+                    >
                       <div style={{ flex: 1, minWidth: "200px" }}>
-                        <strong style={{ color: "#15803d" }}>✅ 보호자 · 의료진 안심 공유 링크 및 QR 코드가 준비되었습니다!</strong>
+                        <strong style={{ color: "#0f766e" }}>✅ 보호자 · 의료진 안심 공유 링크 및 QR 코드가 준비되었습니다!</strong>
                         <div style={{ marginTop: "0.25rem", wordBreak: "break-all", color: "#334155" }}>{shareLinkInfo.share_url}</div>
                         <div style={{ fontSize: "0.74rem", color: "#64748b", marginTop: "0.2rem" }}>
                           🖨️ 진료용 PDF / 인쇄 시 우측 상단에 이 QR 코드가 함께 출력됩니다.
@@ -2728,7 +3189,7 @@ export default function App() {
                           src={buildQrImageUrl(shareLinkInfo.share_url)}
                           alt="공유 링크 QR 코드"
                           onError={() => setQrLoadFailed(true)}
-                          style={{ width: "68px", height: "68px", background: "#fff", padding: "4px", borderRadius: "8px", border: "1px solid #bbf7d0" }}
+                          style={{ width: "68px", height: "68px", background: "#fff", padding: "4px", borderRadius: "8px", border: "1px solid #99f6e4" }}
                         />
                       )}
                     </div>
@@ -2758,7 +3219,7 @@ export default function App() {
                     {medDurWarnings.length > 0 && (
                       <span
                         className="mg-zone-badge"
-                        style={{ background: "#fee2e2", color: "#b91c1c" }}
+                        style={{ background: "#fee2e2", color: "#b91c1c", borderColor: "#fecaca" }}
                       >
                         주의 {medDurWarnings.length}
                       </span>
@@ -2780,7 +3241,7 @@ export default function App() {
                   className="mg-report-zone-panel"
                   style={{ display: reportZone === "screening" ? "block" : "none" }}
                 >
-                  <div className="card">
+                  <div className="card" style={{ wordBreak: "keep-all" }}>
                     {(() => {
                       const rawLevel = report.triage?.triage_level || report.screening?.risk_level || "ROUTINE_OUTPATIENT";
                       const levelLabelMap = {
@@ -2794,7 +3255,7 @@ export default function App() {
                       };
                       const isUrgent = rawLevel === "EMERGENCY_ER" || rawLevel === "HIGH_URGENT" || rawLevel === "HIGH";
                       return (
-                                                <div
+                        <div
                           style={{
                             display: "flex",
                             justifyContent: "space-between",
@@ -2819,11 +3280,17 @@ export default function App() {
                             />
                             <h2 className="card-title" style={{ margin: 0 }}>AI 병변 스크리닝 & 의심 부위 시각화</h2>
                           </div>
-                          <span className={`badge-pill ${isUrgent ? "badge-danger" : "badge-info"}`}>
+                          <span
+                            className={`badge-pill ${isUrgent ? "badge-danger" : ""}`}
+                            style={
+                              !isUrgent
+                                ? { background: "#f0fdfa", color: "#0f766e", border: "1px solid #99f6e4" }
+                                : undefined
+                            }
+                          >
                             {levelLabelMap[rawLevel] || rawLevel}
                           </span>
                         </div>
-
                       );
                     })()}
 
@@ -2853,8 +3320,8 @@ export default function App() {
                           )}
                         </div>
                         <div className="no-print" style={{ marginTop: "0.55rem", textAlign: "center" }}>
-                          <label className="form-label" style={{ fontSize: "0.78rem" }}>
-                            히트맵 투명도 조절: {Math.round(heatmapOpacity * 100)}%
+                          <label className="form-label" style={{ fontSize: "0.78rem", color: "#475569" }}>
+                            히트맵 투명도 조절: <strong style={{ color: "#0f766e" }}>{Math.round(heatmapOpacity * 100)}%</strong>
                           </label>
                           <input
                             type="range"
@@ -2863,14 +3330,14 @@ export default function App() {
                             step="0.05"
                             value={heatmapOpacity}
                             onChange={(e) => setHeatmapOpacity(Number(e.target.value))}
-                            style={{ width: "85%" }}
+                            style={{ width: "85%", accentColor: "#0f766e" }}
                           />
                         </div>
                       </div>
 
                       <div>
                         <div className="disease-highlight">
-                          <div className="form-hint">1순위 예측 소견</div>
+                          <div className="form-hint" style={{ color: "#0f766e", fontWeight: 700 }}>1순위 예측 소견</div>
                           <h3 className="disease-name">
                             {(() => {
                               const rawProb =
@@ -2891,12 +3358,14 @@ export default function App() {
                           </div>
                         </div>
 
-                        <div className="form-label">후보 질환 확률 분포 (Top-3)</div>
+                        <div className="form-label" style={{ marginTop: "0.8rem" }}>후보 질환 확률 분포 (Top-3)</div>
                         {report.screening.top3_candidates.map((c, idx) => (
                           <div key={idx} className="top3-item">
                             <div className="top3-label">
                               <span>{c.disease_name}</span>
-                              <strong>{(c.probability * 100).toFixed(1)}%</strong>
+                              <strong style={{ color: idx === 0 ? "#0f766e" : "#334155" }}>
+                                {(c.probability * 100).toFixed(1)}%
+                              </strong>
                             </div>
                             <div className="mini-track">
                               <div className="mini-fill" style={{ width: `${c.probability * 100}%` }} />
@@ -2942,8 +3411,29 @@ export default function App() {
                   className="mg-report-zone-panel"
                   style={{ display: reportZone === "lifestyle" ? "block" : "none" }}
                 >
-                  <div className="card">
-                    <h2 className="card-title" style={{ marginBottom: "0.75rem" }}>일상 피부 관리 및 병원 진료 질문 가이드</h2>
+                  <div className="card" style={{ wordBreak: "keep-all" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "0.5rem",
+                        marginBottom: "0.85rem",
+                        paddingBottom: "0.7rem",
+                        borderBottom: "1px solid #f1f5f9",
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: "4px",
+                          height: "18px",
+                          borderRadius: "999px",
+                          background: "linear-gradient(180deg, #0d6efd 0%, #0f766e 100%)",
+                          display: "inline-block",
+                          flexShrink: 0,
+                        }}
+                      />
+                      <h2 className="card-title" style={{ margin: 0 }}>일상 피부 관리 및 병원 진료 질문 가이드</h2>
+                    </div>
                     <ClinicalGuideCard
                       lifestyleAdvice={report.guide?.lifestyle_guide || report.guide?.lifestyle_advice}
                       doctorQuestions={report.guide?.doctor_questions}
@@ -2958,7 +3448,17 @@ export default function App() {
                   </div>
                 </div>
 
-                <div style={{ padding: "0.75rem 1rem", background: "#f1f5f9", border: "1px solid #e2e8f0", borderRadius: "10px", fontSize: "0.78rem", color: "#64748b", wordBreak: "keep-all" }}>
+                <div
+                  style={{
+                    padding: "0.78rem 1rem",
+                    background: "linear-gradient(135deg, #f8fbff 0%, #f0fdfa 100%)",
+                    border: "1px solid #ccfbf1",
+                    borderRadius: "11px",
+                    fontSize: "0.78rem",
+                    color: "#475569",
+                    wordBreak: "keep-all",
+                  }}
+                >
                   ※ 본 결과는 AI 분석에 기반한 참고용 정보이며, 의사의 전문적인 의학적 진단을 대체할 수 없습니다.
                 </div>
               </>
@@ -2967,7 +3467,7 @@ export default function App() {
         </main>
       )}
 
-                  <aside className="no-print floating-chat-dock">
+      <aside className="no-print floating-chat-dock">
         <details ref={chatDockRef} style={{ position: "relative" }}>
           <summary className="mg-chat-fab">
             <span>💬 AI 복약 · 피부 상담</span>

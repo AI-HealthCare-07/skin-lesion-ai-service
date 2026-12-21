@@ -1,32 +1,97 @@
-/* [수정] 깨진 선택자 '-' -> '*' 복구 */
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css");
+
+/* =========================================================
+   MediGuide AI 전역 디자인 토큰 & 기본 리셋
+   ========================================================= */
+:root {
+  --mg-primary: #0d6efd;
+  --mg-primary-dark: #0a3c6b;
+  --mg-primary-soft: #eff6ff;
+  --mg-primary-border: #bfdbfe;
+  --mg-accent-teal: #0f766e;
+  --mg-accent-teal-soft: #f0fdfa;
+  --mg-accent-teal-border: #99f6e4;
+  --mg-surface: #ffffff;
+  --mg-surface-muted: #f8fafc;
+  --mg-border: #e2e8f0;
+  --mg-text-main: #0f172a;
+  --mg-text-sub: #475569;
+  --mg-text-muted: #64748b;
+  --mg-radius-lg: 18px;
+  --mg-radius-md: 12px;
+  --mg-radius-sm: 8px;
+  --mg-shadow-card: 0 6px 24px rgba(15, 23, 42, 0.045);
+  --mg-font-scale: 1;
+}
+
 * {
   box-sizing: border-box;
 }
 
-body {
-  margin: 0;
-  background-color: #f4f7fb;
-  background-image:
-    radial-gradient(circle at 12% 8%, rgba(13, 110, 253, 0.06) 0%, transparent 42%),
-    radial-gradient(circle at 88% 14%, rgba(15, 118, 110, 0.06) 0%, transparent 40%);
-  background-attachment: fixed;
-  color: #1e293b;
-  font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
+::selection {
+  background: #ccfbf1;
+  color: #0f172a;
 }
 
+/* 커스텀 틸 스크롤바 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #0f766e;
+}
+
+body {
+  margin: 0;
+  background-color: #f3f8f8;
+  background-image:
+    radial-gradient(circle at 10% 6%, rgba(15, 118, 110, 0.075) 0%, transparent 42%),
+    radial-gradient(circle at 90% 12%, rgba(13, 110, 253, 0.055) 0%, transparent 40%),
+    radial-gradient(circle at 50% 95%, rgba(45, 212, 191, 0.05) 0%, transparent 45%);
+  background-attachment: fixed;
+  color: #1e293b;
+  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
 
 .app-shell {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  /* 하단 플로팅 상담 버튼이 콘텐츠를 가리지 않도록 여유 공간 확보 */
   padding-bottom: 5.5rem;
 }
 
-/* 상단 내비게이션 헤더 */
+.app-shell.large-text {
+  --mg-font-scale: 1.14;
+  font-size: calc(16px * var(--mg-font-scale));
+}
+
+/* 부드러운 화면 전환 애니메이션 */
+@keyframes mgFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 상단 내비게이션 헤더 기본 폴백 */
 .top-nav {
-  background: linear-gradient(135deg, #0d6efd 0%, #0a4296 100%);
+  background: linear-gradient(135deg, #0b1f3a 0%, #0a3c6b 55%, #0d6b68 100%);
   color: #ffffff;
   padding: 1.15rem 1.75rem;
   display: flex;
@@ -34,7 +99,7 @@ body {
   align-items: center;
   gap: 1rem;
   flex-wrap: wrap;
-  box-shadow: 0 4px 12px rgba(13, 110, 253, 0.15);
+  box-shadow: 0 4px 14px rgba(11, 31, 58, 0.14);
 }
 
 .brand-box {
@@ -95,7 +160,7 @@ body {
 
 .tab-btn.active {
   background: #ffffff;
-  color: #0a4296;
+  color: #0f766e;
 }
 
 .btn-outline {
@@ -108,16 +173,15 @@ body {
   font-weight: 700;
   cursor: pointer;
   text-decoration: none;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.14s ease;
 }
 
 .btn-outline:hover {
-  background: #f8fafc;
-  border-color: #94a3b8;
-  color: #0f172a;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  background: #f0fdfa;
+  border-color: #5eead4;
+  color: #0f766e;
+  box-shadow: 0 3px 10px rgba(15, 118, 110, 0.1);
 }
-
 
 .top-nav .btn-outline {
   background: rgba(255, 255, 255, 0.12);
@@ -135,18 +199,21 @@ body {
 }
 
 .badge-info {
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: #f0fdfa;
+  color: #0f766e;
+  border: 1px solid #99f6e4;
 }
 
 .badge-warn {
   background: #fef3c7;
   color: #92400e;
+  border: 1px solid #fde68a;
 }
 
 .badge-danger {
   background: #fee2e2;
   color: #b91c1c;
+  border: 1px solid #fecaca;
 }
 
 .alert-box {
@@ -156,7 +223,7 @@ body {
 }
 
 .alert-danger {
-  background: #fef2f2;
+  background: linear-gradient(135deg, #fff5f5 0%, #fef2f2 100%);
   border: 1px solid #fecaca;
   border-left: 5px solid #dc2626;
   color: #991b1b;
@@ -177,6 +244,7 @@ body {
   grid-template-columns: 400px minmax(0, 1fr);
   gap: 1.25rem;
   align-items: start;
+  animation: mgFadeSlideUp 0.24s ease-out;
 }
 
 .main-grid > .no-print {
@@ -192,9 +260,9 @@ body {
 }
 
 .card {
-  background: rgba(255, 255, 255, 0.96);
+  background: rgba(255, 255, 255, 0.97);
   border: 1px solid rgba(226, 232, 240, 0.95);
-  border-radius: 18px;
+  border-radius: var(--mg-radius-lg);
   padding: 1.4rem;
   box-shadow: 0 6px 24px rgba(15, 23, 42, 0.045), 0 1px 3px rgba(15, 23, 42, 0.03);
   margin-bottom: 1.25rem;
@@ -202,9 +270,8 @@ body {
 }
 
 .card:hover {
-  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.065), 0 2px 6px rgba(15, 23, 42, 0.03);
+  box-shadow: 0 10px 28px rgba(15, 118, 110, 0.065), 0 2px 6px rgba(15, 23, 42, 0.03);
 }
-
 
 .main-grid > .no-print > .card {
   margin-bottom: 0;
@@ -241,13 +308,13 @@ body {
 }
 
 .form-control:hover {
-  border-color: #94a3b8;
+  border-color: #5eead4;
 }
 
 .form-control:focus {
   outline: none;
-  border-color: #0d6efd;
-  box-shadow: 0 0 0 3.5px rgba(13, 110, 253, 0.14);
+  border-color: #0f766e;
+  box-shadow: 0 0 0 3.5px rgba(15, 118, 110, 0.15);
 }
 
 .form-hint {
@@ -256,10 +323,9 @@ body {
   margin-top: 0.25rem;
 }
 
-/* 기존 중복 .upload-dropzone 2개 블록을 이 하나로 교체 */
 .upload-dropzone {
-  border: 1.5px dashed #93c5fd;
-  background: linear-gradient(180deg, #f8fbff 0%, #f1f5f9 100%);
+  border: 1.5px dashed #5eead4;
+  background: linear-gradient(135deg, #f8fbff 0%, #f0fdfa 100%);
   border-radius: 14px;
   padding: 1.05rem;
   text-align: center;
@@ -269,9 +335,9 @@ body {
 }
 
 .upload-dropzone:hover {
-  border-color: #0d6efd;
-  background: linear-gradient(180deg, #eff6ff 0%, #f0fdfa 100%);
-  box-shadow: 0 6px 16px rgba(13, 110, 253, 0.09);
+  border-color: #0f766e;
+  background: linear-gradient(135deg, #f0f9ff 0%, #ccfbf1 100%);
+  box-shadow: 0 6px 16px rgba(15, 118, 110, 0.12);
   transform: translateY(-1px);
 }
 
@@ -280,19 +346,19 @@ body {
   padding: 0.85rem;
   border: none;
   border-radius: 12px;
-  background: linear-gradient(135deg, #0d6efd 0%, #0b5ed7 60%, #0f766e 100%);
+  background: linear-gradient(135deg, #0d6efd 0%, #0f766e 100%);
   color: #ffffff;
   font-size: 0.95rem;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 6px 18px rgba(13, 110, 253, 0.24);
+  box-shadow: 0 6px 18px rgba(15, 118, 110, 0.24);
   transition: transform 0.15s ease, box-shadow 0.18s ease, filter 0.18s ease;
 }
 
 .btn-primary:hover:not(:disabled) {
-  filter: brightness(1.04);
+  filter: brightness(1.05);
   transform: translateY(-1.5px);
-  box-shadow: 0 10px 22px rgba(13, 110, 253, 0.3);
+  box-shadow: 0 10px 22px rgba(15, 118, 110, 0.32);
 }
 
 .btn-primary:disabled {
@@ -300,7 +366,6 @@ body {
   box-shadow: none;
   cursor: not-allowed;
 }
-
 
 /* 진행률 바 */
 .progress-header {
@@ -312,7 +377,7 @@ body {
 
 .progress-track {
   width: 100%;
-  height: 16px;
+  height: 14px;
   background: #e2e8f0;
   border-radius: 999px;
   overflow: hidden;
@@ -320,7 +385,7 @@ body {
 
 .progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #0d6efd, #38bdf8);
+  background: linear-gradient(90deg, #0d6efd 0%, #0f766e 100%);
   transition: width 0.35s ease;
 }
 
@@ -352,9 +417,8 @@ body {
   box-shadow: 0 6px 14px rgba(15, 23, 42, 0.14);
 }
 
-
 .tool-btn-blue {
-  background: #0d6efd;
+  background: linear-gradient(135deg, #0d6efd 0%, #0f766e 100%);
   color: #ffffff;
 }
 
@@ -369,7 +433,7 @@ body {
 }
 
 .tool-btn-dark {
-  background: #1e293b;
+  background: #0b1f3a;
   color: #ffffff;
 }
 
@@ -389,15 +453,14 @@ body {
 
 .gradcam-frame {
   position: relative;
-  /* 히트맵 오버레이가 외부 카드/상담창 위로 뚫고 나오지 않도록 스택 컨텍스트 격리 */
   isolation: isolate;
   z-index: 1;
   width: 280px;
   height: 280px;
   margin: 0 auto;
-  border-radius: 12px;
+  border-radius: 14px;
   overflow: hidden;
-  border: 2px solid #cbd5e1;
+  border: 2px solid #99f6e4;
   background: #0f172a;
 }
 
@@ -412,7 +475,7 @@ body {
 }
 
 .disease-highlight {
-  background: #f8fafc;
+  background: linear-gradient(135deg, #f8fbff 0%, #f0fdfa 100%);
   padding: 1rem;
   border-radius: 12px;
   margin-bottom: 1rem;
@@ -421,7 +484,7 @@ body {
 .disease-name {
   margin: 0.25rem 0 0.45rem 0;
   font-size: 1.3rem;
-  color: #0d6efd;
+  color: #0f766e;
 }
 
 .top3-item {
@@ -444,13 +507,13 @@ body {
 
 .mini-fill {
   height: 100%;
-  background: #0d6efd;
+  background: linear-gradient(90deg, #0d6efd 0%, #0f766e 100%);
 }
 
 .ftu-box {
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #1e40af;
+  background: linear-gradient(135deg, #f8fbff 0%, #f0fdfa 100%);
+  border: 1px solid #99f6e4;
+  color: #115e59;
   padding: 1rem;
   border-radius: 12px;
   font-size: 0.9rem;
@@ -458,18 +521,23 @@ body {
 }
 
 .med-item {
-  background: #f8fafc;
+  background: #ffffff;
   padding: 0.85rem 1rem;
-  border-radius: 10px;
+  border-radius: 12px;
   margin-bottom: 0.6rem;
   border: 1px solid #e2e8f0;
+}
+
+.mg-report-zone-panel {
+  animation: mgFadeSlideUp 0.2s ease-out;
 }
 
 /* 로그인 모달 */
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.5);
+  background: rgba(11, 31, 58, 0.52);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -481,9 +549,10 @@ body {
   width: 100%;
   max-width: 420px;
   background: #ffffff;
-  border-radius: 16px;
+  border-radius: 18px;
   padding: 1.5rem;
-  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+  box-shadow: 0 22px 48px rgba(11, 31, 58, 0.26);
+  animation: mgFadeSlideUp 0.2s ease-out;
 }
 
 /* 화면 우측 하단 접이식 AI Q&A 상담 플로팅 위젯 */
@@ -491,7 +560,6 @@ body {
   position: fixed;
   right: 1.5rem;
   bottom: 1.5rem;
-  /* 히트맵 등 본문 요소보다 항상 위에 오되 모달(1000)보다는 아래 유지 */
   z-index: 950;
   display: flex;
   flex-direction: column;
@@ -504,7 +572,6 @@ body {
   max-width: 100%;
   max-height: calc(100vh - 8rem);
   overflow-y: auto;
-  /* 스크롤 시 뒤쪽 히트맵/본문이 비치지 않도록 불투명 배경 고정 */
   background: #ffffff;
   border-radius: 16px;
   box-shadow: 0 14px 36px rgba(15, 23, 42, 0.22);
@@ -532,15 +599,23 @@ body {
   display: none;
 }
 
+@page {
+  size: A4 portrait;
+  margin: 12mm 10mm;
+}
 
-  /* [수정] 깨진 선택자 '-' -> '*' 복구 */
-  @media print {
+@media print {
   * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+    animation: none !important;
+    transition: none !important;
   }
 
+  html,
   body {
+    height: auto !important;
+    overflow: visible !important;
     background: #ffffff !important;
     color: #000000 !important;
   }
@@ -557,51 +632,118 @@ body {
   .report-bottom-wrap {
     display: block !important;
     max-width: 100% !important;
-    padding: 0 !important;
+    padding: 4px 0 0 0 !important;
     margin: 0 !important;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    break-after: avoid;
+    page-break-after: avoid;
   }
 
   .card,
   .med-item,
   .ftu-box,
-  .alert-box {
+  .alert-box,
+  .main-grid [style*="border"],
+  .report-bottom-wrap [style*="border"] {
     box-shadow: none !important;
     break-inside: avoid;
     page-break-inside: avoid;
   }
 }
 
+@media (max-width: 768px) {
+  .main-grid,
+  .report-bottom-wrap,
+  footer {
+    padding-bottom: 88px !important;
+  }
+
+  .floating-chat-dock {
+    right: 12px !important;
+    bottom: 12px !important;
+    max-width: calc(100vw - 24px) !important;
+    z-index: 1050;
+  }
+
+  .floating-chat-dock details[open] {
+    width: calc(100vw - 24px) !important;
+    max-width: 420px !important;
+  }
+
+  .mg-chat-fab {
+    padding: 0.56rem 0.92rem !important;
+    font-size: 0.82rem !important;
+    border-radius: 999px !important;
+  }
+
+  .toast-banner {
+    right: 12px !important;
+    left: 12px !important;
+    bottom: 64px !important;
+    transform: none !important;
+    max-width: calc(100vw - 24px) !important;
+    text-align: center;
+  }
+}
+
+.chat-fab,
+.floating-chat-btn {
+  right: 14px !important;
+  bottom: 14px !important;
+  padding: 10px 15px !important;
+  font-size: 13px !important;
+}
+
 /* 모바일 및 터치 버튼 즉각 피드백 */
 button {
   touch-action: manipulation;
-  -webkit-tap-highlight-color: rgba(13, 110, 253, 0.16);
+  -webkit-tap-highlight-color: rgba(15, 118, 110, 0.16);
   transition: transform 0.08s ease, opacity 0.12s ease, background-color 0.15s ease;
 }
 
 button:active:not(:disabled) {
   transform: scale(0.97);
-  opacity: 0.86;
+  opacity: 0.88;
 }
 
 /* 화면 하단 플로팅 토스트 알림 */
+@keyframes mgToastIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
 .toast-banner {
   position: fixed;
-  bottom: 1.4rem;
+  bottom: 1.45rem;
   left: 50%;
   transform: translateX(-50%);
   z-index: 9999;
-  background: rgba(15, 23, 42, 0.92);
+  background: linear-gradient(135deg, #0b1f3a 0%, #0f766e 100%);
+  border: 1px solid rgba(94, 234, 212, 0.45);
+  backdrop-filter: blur(8px);
   color: #ffffff;
-  padding: 0.7rem 1.15rem;
+  padding: 0.72rem 1.25rem;
   border-radius: 999px;
   font-size: 0.84rem;
   font-weight: 700;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+  box-shadow: 0 10px 28px rgba(11, 31, 58, 0.28);
   white-space: nowrap;
   max-width: 92vw;
   overflow: hidden;
   text-overflow: ellipsis;
   pointer-events: none;
+  animation: mgToastIn 0.22s ease-out;
 }
 
 /* PC 화면에서는 모바일 전용 카테고리 바 숨김 */
@@ -649,7 +791,8 @@ button:active:not(:disabled) {
     position: sticky;
     top: 0;
     z-index: 900;
-    background: rgba(248, 250, 252, 0.96);
+    background: rgba(240, 253, 250, 0.96);
+    border: 1px solid #ccfbf1;
     backdrop-filter: blur(8px);
     padding: 0.38rem 0.4rem;
     border-radius: 12px;
@@ -674,11 +817,17 @@ button:active:not(:disabled) {
     min-width: 0;
   }
 
+  .mobile-cat-btn:hover {
+    border-color: #5eead4;
+    color: #0f766e;
+    background: #f0fdfa;
+  }
+
   .mobile-cat-btn.active {
-    background: #0d6efd;
+    background: linear-gradient(135deg, #0d6efd 0%, #0f766e 100%);
     color: #ffffff;
-    border-color: #0d6efd;
-    box-shadow: 0 3px 10px rgba(13, 110, 253, 0.22);
+    border-color: transparent;
+    box-shadow: 0 3px 10px rgba(15, 118, 110, 0.24);
   }
 
   .brand-box {
@@ -769,42 +918,16 @@ button:active:not(:disabled) {
 }
 
 .mg-chip-btn.active {
-  background: #eff6ff !important;
-  color: #0d6efd !important;
-  border-color: #93c5fd !important;
+  background: #f0fdfa !important;
+  color: #0f766e !important;
+  border-color: #5eead4 !important;
   font-weight: 700 !important;
-}
-
-/* =========================================================
-   MediGuide AI 공통 디자인 토큰 & 서브 화면 통일 스타일
-   ========================================================= */
-:root {
-  --mg-primary: #0d6efd;
-  --mg-primary-dark: #0a4296;
-  --mg-primary-soft: #eff6ff;
-  --mg-primary-border: #bfdbfe;
-  --mg-surface: #ffffff;
-  --mg-surface-muted: #f8fafc;
-  --mg-border: #e2e8f0;
-  --mg-text-main: #0f172a;
-  --mg-text-sub: #475569;
-  --mg-text-muted: #64748b;
-  --mg-radius-lg: 16px;
-  --mg-radius-md: 12px;
-  --mg-radius-sm: 8px;
-  --mg-shadow-card: 0 4px 16px rgba(15, 23, 42, 0.04);
-  --mg-font-scale: 1;
-}
-
-.app-shell.large-text {
-  --mg-font-scale: 1.14;
-  font-size: calc(16px * var(--mg-font-scale));
 }
 
 /* 서브 화면(히스토리 · 공유 뷰) 상단 헤더 배너 */
 .mg-subhero {
-  background: linear-gradient(135deg, var(--mg-primary-soft) 0%, var(--mg-surface-muted) 100%);
-  border: 1px solid #dbeafe;
+  background: linear-gradient(135deg, #f8fbff 0%, #f0fdfa 100%);
+  border: 1px solid #ccfbf1;
   border-radius: var(--mg-radius-lg);
   padding: 1.2rem 1.35rem;
   margin-bottom: 1rem;
@@ -854,7 +977,7 @@ button:active:not(:disabled) {
 
 .mg-compare-box {
   background: var(--mg-surface);
-  border: 1.5px solid var(--mg-primary-border);
+  border: 1.5px solid #99f6e4;
   border-radius: var(--mg-radius-md);
   padding: 0.95rem 1.05rem;
   word-break: keep-all;
@@ -867,61 +990,8 @@ button:active:not(:disabled) {
 }
 
 .mg-skeleton {
-  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+  background: linear-gradient(90deg, #f0fdfa 25%, #ccfbf1 50%, #f0fdfa 75%);
   background-size: 200% 100%;
   animation: mgShimmer 1.4s infinite linear;
   border-radius: var(--mg-radius-sm);
-}
-
-@keyframes mgToastIn {
-  from {
-    opacity: 0;
-    transform: translate(-50%, 10px);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-50%, 0);
-  }
-}
-
-.toast-banner {
-  position: fixed;
-  bottom: 1.4rem;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 9999;
-  background: rgba(15, 23, 42, 0.92);
-  backdrop-filter: blur(8px);
-  color: #ffffff;
-  padding: 0.72rem 1.2rem;
-  border-radius: 999px;
-  font-size: 0.84rem;
-  font-weight: 700;
-  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.28);
-  white-space: nowrap;
-  max-width: 92vw;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  pointer-events: none;
-  animation: mgToastIn 0.22s ease-out;
-}
-
-:root {
-  --mg-primary: #0d6efd;
-  --mg-primary-dark: #0a4296;
-  --mg-primary-soft: #eff6ff;
-  --mg-primary-border: #bfdbfe;
-  --mg-accent-teal: #0f766e;
-  --mg-accent-teal-soft: #f0fdfa;
-  --mg-surface: #ffffff;
-  --mg-surface-muted: #f8fafc;
-  --mg-border: #e2e8f0;
-  --mg-text-main: #0f172a;
-  --mg-text-sub: #475569;
-  --mg-text-muted: #64748b;
-  --mg-radius-lg: 18px;
-  --mg-radius-md: 12px;
-  --mg-radius-sm: 8px;
-  --mg-shadow-card: 0 6px 24px rgba(15, 23, 42, 0.045);
-  --mg-font-scale: 1;
 }

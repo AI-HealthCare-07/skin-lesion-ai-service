@@ -49,6 +49,7 @@ export default function ReportChatBox({ report, bodyPart, externalQuestion }) {
         text: "안녕하세요! MediGuide AI 복약 · 피부 상담 도우미입니다. 증상 분석 전이라도 연고 사용법, 보습 순서, 피부 관리에 대해 자유롭게 질문해 주세요.",
         contextTag: "",
         isGreeting: true,
+        isUrgentNotice: false,
       };
     }
     if (/화상|외상|수포성/.test(targetDisease)) {
@@ -57,6 +58,7 @@ export default function ReportChatBox({ report, bodyPart, externalQuestion }) {
         text: `🚨 '${targetDisease}' 소견이 연동되었습니다. 급성 화상·수포·외상 부위에는 스테로이드 연고 자가 도포를 중단하시고, 초기 냉각·멸균 보호 및 진료 준비에 대해 질문해 주세요.`,
         contextTag: `${targetDisease} 안전 연동됨`,
         isGreeting: true,
+        isUrgentNotice: true,
       };
     }
     return {
@@ -64,6 +66,7 @@ export default function ReportChatBox({ report, bodyPart, externalQuestion }) {
       text: `안녕하세요! 방금 분석된 '${targetDisease}' 리포트와 DUR 안전 정보를 바탕으로 궁금한 점을 답변해 드릴게요.`,
       contextTag: `${targetDisease} 문맥 연동됨`,
       isGreeting: true,
+      isUrgentNotice: false,
     };
   };
 
@@ -74,6 +77,7 @@ export default function ReportChatBox({ report, bodyPart, externalQuestion }) {
   const [copiedIdx, setCopiedIdx] = useState(null);
   const messagesEndRef = useRef(null);
   const lastExternalIdRef = useRef(null);
+  const prevDiseaseNameRef = useRef(diseaseName);
 
   useEffect(() => {
     if (!externalQuestion?.text || externalQuestion.id === lastExternalIdRef.current) return;
@@ -82,8 +86,12 @@ export default function ReportChatBox({ report, bodyPart, externalQuestion }) {
   }, [externalQuestion]);
 
   useEffect(() => {
+    if (prevDiseaseNameRef.current === diseaseName) return;
+    prevDiseaseNameRef.current = diseaseName;
+
     if (diseaseName) {
-      const linkText = /화상|외상|수포성/.test(diseaseName)
+      const urgentLink = /화상|외상|수포성/.test(diseaseName);
+      const linkText = urgentLink
         ? `🚨 '${diseaseName}' 리포트가 연동되었습니다. 스테로이드 자가 연고 사용을 피하시고, 초기 응급 처치나 보유 약물 주의사항을 물어보세요.`
         : `📋 '${diseaseName}' 분석 리포트가 연동되었습니다! 이제 진단 결과와 보유 약물 DUR 기준으로 맞춤 답변해 드릴게요.`;
       setMessages((prev) => [
@@ -93,6 +101,7 @@ export default function ReportChatBox({ report, bodyPart, externalQuestion }) {
           text: linkText,
           contextTag: `${diseaseName}${medList.length > 0 ? ` · 약물 ${medList.length}종` : ""}`,
           isGreeting: true,
+          isUrgentNotice: urgentLink,
         },
       ]);
       setShowQuickChips(true);
@@ -144,6 +153,9 @@ export default function ReportChatBox({ report, bodyPart, externalQuestion }) {
         }),
       });
       const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.detail || `서버 응답 오류 (${res.status})`);
+      }
       setMessages((prev) => [
         ...prev,
         {
@@ -155,7 +167,11 @@ export default function ReportChatBox({ report, bodyPart, externalQuestion }) {
     } catch (err) {
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", text: "서버 통신 오류가 발생했습니다: " + err.message },
+        {
+          role: "assistant",
+          text: "서버 통신 오류가 발생했습니다: " + err.message,
+          isUrgentNotice: true,
+        },
       ]);
     } finally {
       setLoading(false);
@@ -177,7 +193,7 @@ export default function ReportChatBox({ report, bodyPart, externalQuestion }) {
       ]
     : GENERAL_QUICK_QUESTIONS;
 
-    return (
+  return (
     <div className="no-print mg-chat-shell">
       <style>{`
         @keyframes mgDotPulse {
@@ -188,9 +204,10 @@ export default function ReportChatBox({ report, bodyPart, externalQuestion }) {
           width: 100%;
           box-sizing: border-box;
           background: var(--mg-surface, #ffffff);
-          border: 1px solid rgba(226, 232, 240, 0.95);
+          border: 1px solid rgba(204, 251, 241, 0.95);
           border-radius: 16px;
           overflow: hidden;
+          box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
           word-break: keep-all;
         }
         .mg-typing-dot {
@@ -210,7 +227,7 @@ export default function ReportChatBox({ report, bodyPart, externalQuestion }) {
           border: 1px solid rgba(255, 255, 255, 0.28);
           color: #ffffff;
           border-radius: 8px;
-          padding: 0.28rem 0.56rem;
+          padding: 0.28rem 0.58rem;
           font-size: 0.72rem;
           font-weight: 700;
           cursor: pointer;
@@ -220,6 +237,25 @@ export default function ReportChatBox({ report, bodyPart, externalQuestion }) {
         }
         .mg-chat-reset-btn:hover {
           background: rgba(255, 255, 255, 0.24);
+          transform: translateY(-1px);
+        }
+        .mg-chat-chips-toggle {
+          width: 100%;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          background: linear-gradient(135deg, #f8fbff 0%, #f0fdfa 100%);
+          border: 1px solid #ccfbf1;
+          border-radius: 10px;
+          padding: 0.4rem 0.68rem;
+          font-size: 0.73rem;
+          font-weight: 700;
+          color: #1e293b;
+          cursor: pointer;
+          transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.13s ease;
+        }
+        .mg-chat-chips-toggle:hover {
+          border-color: #5eead4;
           transform: translateY(-1px);
         }
         .mg-chat-chip {
@@ -233,12 +269,13 @@ export default function ReportChatBox({ report, bodyPart, externalQuestion }) {
           cursor: pointer;
           text-align: left;
           line-height: 1.35;
-          transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+          transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s ease, box-shadow 0.14s ease;
         }
         .mg-chat-chip:hover:not(:disabled) {
           background: #ccfbf1;
           border-color: #0f766e;
           transform: translateY(-1px);
+          box-shadow: 0 3px 8px rgba(15, 118, 110, 0.12);
         }
         .mg-chat-chip.dur {
           border-color: #fecaca;
@@ -248,33 +285,77 @@ export default function ReportChatBox({ report, bodyPart, externalQuestion }) {
         .mg-chat-chip.dur:hover:not(:disabled) {
           background: #fee2e2;
           border-color: #ef4444;
+          box-shadow: 0 3px 8px rgba(220, 38, 38, 0.12);
         }
         .mg-chat-chip:disabled {
           cursor: not-allowed;
           opacity: 0.6;
         }
+        .mg-chat-copy-btn {
+          border-radius: 999px;
+          padding: 0.12rem 0.54rem;
+          font-size: 0.68rem;
+          font-weight: 700;
+          cursor: pointer;
+          transition: transform 0.13s ease, border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+        }
+        .mg-chat-copy-btn:hover {
+          transform: translateY(-1px);
+          border-color: #5eead4 !important;
+          background: #f0fdfa !important;
+          color: #0f766e !important;
+        }
+        .mg-chat-input {
+          flex: 1;
+          min-width: 0;
+          font-size: 0.82rem;
+          padding: 0.54rem 0.78rem;
+          border: 1px solid #cbd5e1;
+          border-radius: 10px;
+          background: #ffffff;
+          color: #0f172a;
+          transition: border-color 0.16s ease, box-shadow 0.18s ease, background-color 0.16s ease;
+        }
+        .mg-chat-input:hover {
+          border-color: #5eead4;
+        }
+        .mg-chat-input:focus {
+          outline: none !important;
+          border-color: #0f766e !important;
+          background: #fcfffe;
+          box-shadow: 0 0 0 3.5px rgba(15, 118, 110, 0.16) !important;
+        }
         .mg-chat-send-btn {
           flex-shrink: 0;
           border: none;
           border-radius: 10px;
-          padding: 0 0.95rem;
+          padding: 0 0.98rem;
           background: linear-gradient(135deg, #0d6efd 0%, #0f766e 100%);
           color: #ffffff;
           font-size: 0.82rem;
           font-weight: 700;
           cursor: pointer;
           white-space: nowrap;
-          box-shadow: 0 4px 10px rgba(13, 110, 253, 0.22);
-          transition: transform 0.14s ease, filter 0.15s ease;
+          box-shadow: 0 4px 12px rgba(15, 118, 110, 0.24);
+          transition: transform 0.14s ease, filter 0.15s ease, box-shadow 0.15s ease;
         }
         .mg-chat-send-btn:hover:not(:disabled) {
           transform: translateY(-1px);
           filter: brightness(1.06);
+          box-shadow: 0 6px 15px rgba(15, 118, 110, 0.3);
+        }
+        .mg-chat-send-btn:active:not(:disabled) {
+          transform: translateY(0) scale(0.98);
         }
         .mg-chat-send-btn:disabled {
           background: #94a3b8;
           box-shadow: none;
           cursor: not-allowed;
+        }
+        @media (max-width: 768px) {
+          .mg-chat-body {
+            padding: 0.72rem 0.78rem !important;
+          }
         }
       `}</style>
 
@@ -331,25 +412,14 @@ export default function ReportChatBox({ report, bodyPart, externalQuestion }) {
       </div>
 
       {/* 본문 영역 */}
-      <div style={{ padding: "0.88rem 0.98rem", boxSizing: "border-box" }}>
+      <div className="mg-chat-body" style={{ padding: "0.88rem 0.98rem", boxSizing: "border-box" }}>
         {/* 빠른 질문 추천 칩 */}
         <div style={{ marginBottom: "0.68rem" }}>
           <button
             type="button"
+            className="mg-chat-chips-toggle"
             onClick={() => setShowQuickChips((prev) => !prev)}
             style={{
-              width: "100%",
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              background: "#f8fafc",
-              border: "1px solid #e2e8f0",
-              borderRadius: "9px",
-              padding: "0.38rem 0.65rem",
-              fontSize: "0.73rem",
-              fontWeight: 700,
-              color: "#334155",
-              cursor: "pointer",
               marginBottom: showQuickChips ? "0.48rem" : 0,
             }}
           >
@@ -381,10 +451,10 @@ export default function ReportChatBox({ report, bodyPart, externalQuestion }) {
         <div
           style={{
             boxSizing: "border-box",
-            height: showQuickChips ? "235px" : "305px",
+            height: showQuickChips ? "min(235px, 38vh)" : "min(305px, 48vh)",
             overflowY: "auto",
-            background: "linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)",
-            border: "1px solid var(--mg-border, #e2e8f0)",
+            background: "linear-gradient(180deg, #f8fafc 0%, #f0fdfa 100%)",
+            border: "1px solid #ccfbf1",
             borderRadius: "12px",
             padding: "0.78rem",
             display: "flex",
@@ -396,6 +466,7 @@ export default function ReportChatBox({ report, bodyPart, externalQuestion }) {
         >
           {messages.map((m, idx) => {
             const isUser = m.role === "user";
+            const isUrgentBubble = !isUser && m.isUrgentNotice;
             return (
               <div
                 key={idx}
@@ -411,15 +482,25 @@ export default function ReportChatBox({ report, bodyPart, externalQuestion }) {
                   style={{
                     background: isUser
                       ? "linear-gradient(135deg, #0d6efd 0%, #0f766e 100%)"
+                      : isUrgentBubble
+                      ? "#fff5f5"
                       : "#ffffff",
-                    color: isUser ? "#ffffff" : "var(--mg-text-main, #1e293b)",
-                    border: isUser ? "none" : "1px solid #e2e8f0",
+                    color: isUser
+                      ? "#ffffff"
+                      : isUrgentBubble
+                      ? "#991b1b"
+                      : "var(--mg-text-main, #1e293b)",
+                    border: isUser
+                      ? "none"
+                      : isUrgentBubble
+                      ? "1px solid #fecaca"
+                      : "1px solid #e2e8f0",
                     borderRadius: isUser ? "14px 14px 4px 14px" : "14px 14px 14px 4px",
                     padding: "0.58rem 0.84rem",
                     fontSize: "0.83rem",
                     lineHeight: 1.54,
                     boxShadow: isUser
-                      ? "0 4px 12px rgba(13, 110, 253, 0.2)"
+                      ? "0 4px 12px rgba(15, 118, 110, 0.22)"
                       : "0 2px 8px rgba(15, 23, 42, 0.04)",
                   }}
                 >
@@ -429,7 +510,7 @@ export default function ReportChatBox({ report, bodyPart, externalQuestion }) {
                 {!isUser && (m.contextTag || !m.isGreeting) && (
                   <div
                     style={{
-                      marginTop: "0.26rem",
+                      marginTop: "0.28rem",
                       display: "flex",
                       alignItems: "center",
                       flexWrap: "wrap",
@@ -441,9 +522,9 @@ export default function ReportChatBox({ report, bodyPart, externalQuestion }) {
                         style={{
                           fontSize: "0.68rem",
                           fontWeight: 700,
-                          color: "#0f766e",
-                          background: "#f0fdfa",
-                          border: "1px solid #99f6e4",
+                          color: isUrgentBubble ? "#b91c1c" : "#0f766e",
+                          background: isUrgentBubble ? "#fee2e2" : "#f0fdfa",
+                          border: isUrgentBubble ? "1px solid #fecaca" : "1px solid #99f6e4",
                           borderRadius: "999px",
                           padding: "0.1rem 0.5rem",
                         }}
@@ -454,16 +535,12 @@ export default function ReportChatBox({ report, bodyPart, externalQuestion }) {
                     {!m.isGreeting && (
                       <button
                         type="button"
+                        className="mg-chat-copy-btn"
                         onClick={() => handleCopyText(m.text, idx)}
                         style={{
-                          border: copiedIdx === idx ? "1px solid #86efac" : "1px solid #cbd5e1",
-                          background: copiedIdx === idx ? "#f0fdf4" : "#ffffff",
-                          color: copiedIdx === idx ? "#15803d" : "#475569",
-                          borderRadius: "999px",
-                          padding: "0.1rem 0.5rem",
-                          fontSize: "0.68rem",
-                          fontWeight: 700,
-                          cursor: "pointer",
+                          border: copiedIdx === idx ? "1px solid #5eead4" : "1px solid #cbd5e1",
+                          background: copiedIdx === idx ? "#ccfbf1" : "#ffffff",
+                          color: copiedIdx === idx ? "#115e59" : "#475569",
                         }}
                       >
                         {copiedIdx === idx ? "✓ 복사됨" : "📋 복사"}
@@ -480,15 +557,16 @@ export default function ReportChatBox({ report, bodyPart, externalQuestion }) {
               style={{
                 alignSelf: "flex-start",
                 background: "#ffffff",
-                border: "1px solid #e2e8f0",
+                border: "1px solid #ccfbf1",
                 borderRadius: "14px 14px 14px 4px",
                 padding: "0.52rem 0.82rem",
                 fontSize: "0.78rem",
-                color: "#64748b",
+                color: "#0f766e",
+                fontWeight: 700,
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "0.45rem",
-                boxShadow: "0 2px 6px rgba(15, 23, 42, 0.04)",
+                boxShadow: "0 2px 6px rgba(15, 118, 110, 0.06)",
               }}
             >
               <span>{diseaseName ? "리포트 문맥 분석 중" : "답변 생성 중"}</span>
@@ -512,11 +590,10 @@ export default function ReportChatBox({ report, bodyPart, externalQuestion }) {
         >
           <input
             type="text"
-            className="form-control"
+            className="form-control mg-chat-input"
             placeholder="복약 순서, 연고 사용법, 피부 관리 질문..."
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            style={{ flex: 1, minWidth: 0, fontSize: "0.82rem", padding: "0.52rem 0.75rem" }}
           />
           <button
             type="submit"
